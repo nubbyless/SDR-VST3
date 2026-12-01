@@ -199,6 +199,7 @@ namespace Thetis
             this.lstPlaylist.Size = new Size(313, 121);
             this.lstPlaylist.TabIndex = 11;
             this.lstPlaylist.SelectedIndexChanged += new EventHandler(this.lstPlaylist_SelectedIndexChanged);
+            this.lstPlaylist.MouseDoubleClick += new MouseEventHandler(this.lstPlaylist_MouseDoubleClick);
             // 
             // btnRemove
             // 
@@ -621,6 +622,16 @@ namespace Thetis
         {
             if (lstPlaylist.SelectedIndex < 0) return;
             if (!_isPlaying) CurrentlyPlaying = lstPlaylist.SelectedIndex;
+        }
+
+        private void lstPlaylist_MouseDoubleClick(object sender, MouseEventArgs e)
+        {
+            if (_restoring_controls) return;
+            int index = lstPlaylist.IndexFromPoint(e.Location);
+            if (index == ListBox.NoMatches || index >= file_list.Count) return;
+            if (_isPlaying) StopPlaybackInternalOnly();
+            CurrentlyPlaying = index;
+            StartPlayback();
         }
 
         private void btnPrevious_Click(object sender, EventArgs e)
