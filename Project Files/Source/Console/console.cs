@@ -28518,6 +28518,7 @@ namespace Thetis
 
         private const string c_UpdateCheckApiUrl = "https://api.github.com/repos/nubbyless/SDR-VST3/releases/latest";
         private const string c_UpdateCheckRedirectUrl = "https://github.com/nubbyless/SDR-VST3/releases/latest";
+        private const string c_UpdateCheckClickUrl = "https://www.sdr-vst3.com/index.html#download";
         private const string c_UpdateCheckCacheFile = "update_check.json";
         private static readonly TimeSpan c_UpdateCheckInterval = TimeSpan.FromHours(6);
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel_Update;
@@ -28715,8 +28716,8 @@ namespace Thetis
                 toolStripStatusLabel_Update.Text = "Up to date : " + tag;
                 toolStripStatusLabel_Update.ForeColor = System.Drawing.Color.LimeGreen;
             }
-            toolStripStatusLabel_Update.ToolTipText = "Click to open " + htmlUrl;
-            toolStripStatusLabel_Update.Tag = htmlUrl;
+            toolStripStatusLabel_Update.ToolTipText = "Click to open " + c_UpdateCheckClickUrl;
+            toolStripStatusLabel_Update.Tag = c_UpdateCheckClickUrl;
             toolStripStatusLabel_Update.Visible = true;
         }
 
