@@ -27812,6 +27812,8 @@ namespace Thetis
 
                 if (andromeda_cat_enabled) NetworkIO.ATU_Tune(1); // set default state of J16 pin 10 to high for Andromeda
                 else NetworkIO.ATU_Tune(0);
+
+                btnHidden.Focus();
             }
             else
             {
