@@ -30459,23 +30459,64 @@ namespace Thetis
 
                 _mox = tx;
                 psform.Mox = tx;
-                WDSP.SetChannelState(WDSP.id(1, 0), 0, 1);  // turn off the transmitter (no action if it's already off)
 
-                if (radio.GetDSPTX(0).CurrentDSPMode == DSPMode.CWL ||
-                    radio.GetDSPTX(0).CurrentDSPMode == DSPMode.CWU)
+                bool _tx_is_cw = (radio.GetDSPTX(0).CurrentDSPMode == DSPMode.CWL ||
+                                  radio.GetDSPTX(0).CurrentDSPMode == DSPMode.CWU);
+                double _saved_mic_gain = 0.0;
+                System.Diagnostics.Stopwatch _drain_sw = null;
+
+                if (_tx_is_cw)
                 {
+                    WDSP.SetChannelState(WDSP.id(1, 0), 0, 1);  // turn off the transmitter (no action if it's already off)
                     if (!cw_fw_keyer && key_up_delay > 0)
                         Thread.Sleep(key_up_delay);
                 }
                 else
                 {
+                    // Voice/data: mute the TX source now but leave the TX chain running so the
+                    // VST/DSP pipeline drains (real tail + zero-pad) during the RX-reconfiguration
+                    // / audio-switch work below. The tail is flushed INSIDE the PTT-high window we
+                    // already have; the channel is stopped just before PTT is dropped (below).
+                    // A minimum mute->stop span (drain floor, scaled from the TX DSP buffer size)
+                    // guarantees headroom so the tail is never truncated, with no user control.
+                    _saved_mic_gain = radio.GetDSPTX(0).MicGain;
+                    radio.GetDSPTX(0).MicGain = 0.0;    // mute new TX audio
+                    _drain_sw = System.Diagnostics.Stopwatch.StartNew(); // measure mute->stop span
                     if (mox_delay > 0)
-                        Thread.Sleep(mox_delay); // default 10, allows in-flight samples to clear
+                        Thread.Sleep(mox_delay);    // configured release delay (PTT still high)
                 }
-                UpdateDDCs(rx2_enabled);
-                UpdateAAudioMixerStates();
 
-                AudioMOXChanged(tx);    // set audio.cs to RX
+                try
+                {
+                    UpdateDDCs(rx2_enabled);
+                    UpdateAAudioMixerStates();
+                    AudioMOXChanged(tx);    // set audio.cs to RX
+
+                    if (!_tx_is_cw)
+                    {
+                        // Guarantee a minimum mute->stop span so the TX tail has room to drain even
+                        // when the RX-reconfig/audio-switch work above finishes quickly. Measured tail
+                        // is a fixed audio/ALC/VST path latency (~90-106ms, incl. a 512-sample VST
+                        // buffer) plus a per-DSP-block component; anchor at 132ms and add 3 blocks so
+                        // any larger DSP buffer still scales safely. No user control. Extra time is
+                        // keyed on silence (tail already flushed) -> inaudible/amp-safe.
+                        int _dsp_size = radio.GetDSPTX(0).BufferSize;      // TX DSP block, @ 96000 Hz
+                        double _dsp_block_ms = _dsp_size * 1000.0 / 96000.0;
+                        int _drain_floor_ms = 132 + (int)Math.Ceiling(3.0 * _dsp_block_ms);
+                        if (_drain_sw != null)
+                        {
+                            long _elapsed = _drain_sw.ElapsedMilliseconds;
+                            if (_elapsed < _drain_floor_ms)
+                                Thread.Sleep((int)(_drain_floor_ms - _elapsed)); // headroom (PTT still high)
+                        }
+                        WDSP.SetChannelState(WDSP.id(1, 0), 0, 1);  // turn off the transmitter (no action if it's already off)
+                    }
+                }
+                finally
+                {
+                    if (!_tx_is_cw)
+                        radio.GetDSPTX(0).MicGain = _saved_mic_gain; // restore TX source gain
+                }
                 HdwMOXChanged(tx, freq);// flip the hardware
                 Display.MOX = tx;
                 cmaster.Mox = tx;       // loads router bit, among other things
