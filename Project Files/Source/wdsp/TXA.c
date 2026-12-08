@@ -850,12 +850,12 @@ void TXASetupBPFilters (int channel)
 	case TXA_FM:
 		if (txa[channel].compressor.p->run)
 		{
-			CalcBandpassFilter (txa[channel].bp0.p, 0.0, txa[channel].f_high, 2.0);
-			CalcBandpassFilter (txa[channel].bp1.p, 0.0, txa[channel].f_high, 2.0);
+			CalcBandpassFilter (txa[channel].bp0.p, txa[channel].f_low, txa[channel].f_high, 2.0);
+			CalcBandpassFilter (txa[channel].bp1.p, txa[channel].f_low, txa[channel].f_high, 2.0);
 			txa[channel].bp1.p->run = 1;
 			if (txa[channel].osctrl.p->run)
 			{
-				CalcBandpassFilter (txa[channel].bp2.p, 0.0, txa[channel].f_high, 1.0);
+				CalcBandpassFilter (txa[channel].bp2.p, txa[channel].f_low, txa[channel].f_high, 1.0);
 				txa[channel].bp2.p->run = 1;
 			}
 		}
