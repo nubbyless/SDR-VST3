@@ -334,7 +334,8 @@ void TXASetSipSpecmode (int channel, int mode)
 PORT
 void TXAGetSpecF1 (int channel, float* out)
 {	// return spectrum magnitudes in dB
-	SIPHON a = txa[channel].sip1.p;
+	// dedicated pre-modulator tap so the audio-spectrum gadget shows audio only (no RF carrier)
+	SIPHON a = txa[channel].sip2.p;
 	int i, j, mid, m, n;
 	EnterCriticalSection (&a->update);
 	a->outsize = a->fftsize;

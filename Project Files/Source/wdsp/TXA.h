@@ -140,6 +140,10 @@ struct _txa
 	} sip1;
 	struct
 	{
+		SIPHON p;
+	} sip2;
+	struct
+	{
 		GEN p;
 	} gen0, gen1;
 	struct

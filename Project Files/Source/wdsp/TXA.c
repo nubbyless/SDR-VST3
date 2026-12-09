@@ -404,6 +404,17 @@ void create_txa (int channel)
 		16384,										// fft size for spectrum
 		1);											// specmode
 
+	txa[channel].sip2.p = create_siphon (
+		1,											// run
+		0,											// position
+		0,											// mode
+		0,											// disp
+		ch[channel].dsp_size,						// input buffer size
+		txa[channel].midbuff,						// input buffer
+		16384,										// number of samples to buffer
+		16384,										// fft size for spectrum
+		1);											// specmode
+
 	txa[channel].calcc.p = create_calcc(
 		channel,									// channel number
 		1,											// run calibration
@@ -477,6 +488,7 @@ void destroy_txa (int channel)
 	destroy_cfir(txa[channel].cfir.p);
 	destroy_calcc (txa[channel].calcc.p);
 	destroy_iqc (txa[channel].iqc.p);
+	destroy_siphon (txa[channel].sip2.p);
 	destroy_siphon (txa[channel].sip1.p);
 	destroy_meter (txa[channel].alcmeter.p);
 	destroy_uslew (txa[channel].uslew.p);
@@ -539,6 +551,7 @@ void flush_txa (int channel)
 	flush_uslew (txa[channel].uslew.p);
 	flush_meter (txa[channel].alcmeter.p);
 	flush_siphon (txa[channel].sip1.p);
+	flush_siphon (txa[channel].sip2.p);
 	flush_iqc (txa[channel].iqc.p);
 	flush_cfir(txa[channel].cfir.p);
 	flush_resample (txa[channel].rsmpout.p);
@@ -569,13 +582,14 @@ void xtxa (int channel)
 	xbandpass (txa[channel].bp2.p, 0);				// aux bandpass (runs if CESSB)
 	xmeter (txa[channel].compmeter.p);				// COMP meter
 	xwcpagc (txa[channel].alc.p);					// ALC
-	xsiphon (txa[channel].sip1.p, 0);				// siphon audio data for display (pre-modulator)
+	xsiphon (txa[channel].sip2.p, 0);				// siphon audio data for the spectrum gadget (pre-modulator, audio only)
 	xammod (txa[channel].ammod.p);					// AM Modulator
 	xemphp (txa[channel].preemph.p, 1);				// FM pre-emphasis (second option)
 	xfmmod (txa[channel].fmmod.p);					// FM Modulator
 	xgen (txa[channel].gen1.p);						// output signal generator (TUN and Two-tone)
 	xuslew (txa[channel].uslew.p);					// up-slew for AM, FM, and gens
 	xmeter (txa[channel].alcmeter.p);				// ALC Meter
+	xsiphon (txa[channel].sip1.p, 0);				// siphon modulated data for panadapter/phase display (post-modulator)
 	xiqc (txa[channel].iqc.p);						// PureSignal correction
 	xcfir(txa[channel].cfir.p);						// compensating FIR filter (used Protocol_2 only)
 	//xsnoop(channel);
@@ -650,6 +664,7 @@ void setDSPSamplerate_txa (int channel)
 	setSamplerate_uslew (txa[channel].uslew.p, ch[channel].dsp_rate);
 	setSamplerate_meter (txa[channel].alcmeter.p, ch[channel].dsp_rate);
 	setSamplerate_siphon (txa[channel].sip1.p, ch[channel].dsp_rate);
+	setSamplerate_siphon (txa[channel].sip2.p, ch[channel].dsp_rate);
 	setSamplerate_iqc (txa[channel].iqc.p, ch[channel].dsp_rate);
 	setSamplerate_cfir (txa[channel].cfir.p, ch[channel].dsp_rate);
 	// output resampler
@@ -724,6 +739,8 @@ void setDSPBuffsize_txa (int channel)
 	setSize_meter (txa[channel].alcmeter.p, ch[channel].dsp_size);
 	setBuffers_siphon (txa[channel].sip1.p, txa[channel].midbuff);
 	setSize_siphon (txa[channel].sip1.p, ch[channel].dsp_size);
+	setBuffers_siphon (txa[channel].sip2.p, txa[channel].midbuff);
+	setSize_siphon (txa[channel].sip2.p, ch[channel].dsp_size);
 	setBuffers_iqc (txa[channel].iqc.p, txa[channel].midbuff, txa[channel].midbuff);
 	setSize_iqc (txa[channel].iqc.p, ch[channel].dsp_size);
 	setBuffers_cfir (txa[channel].cfir.p, txa[channel].midbuff, txa[channel].midbuff);
@@ -850,12 +867,12 @@ void TXASetupBPFilters (int channel)
 	case TXA_FM:
 		if (txa[channel].compressor.p->run)
 		{
-			CalcBandpassFilter (txa[channel].bp0.p, txa[channel].f_low, txa[channel].f_high, 2.0);
-			CalcBandpassFilter (txa[channel].bp1.p, txa[channel].f_low, txa[channel].f_high, 2.0);
+			CalcBandpassFilter (txa[channel].bp0.p, 0.0, txa[channel].f_high, 2.0);
+			CalcBandpassFilter (txa[channel].bp1.p, 0.0, txa[channel].f_high, 2.0);
 			txa[channel].bp1.p->run = 1;
 			if (txa[channel].osctrl.p->run)
 			{
-				CalcBandpassFilter (txa[channel].bp2.p, txa[channel].f_low, txa[channel].f_high, 1.0);
+				CalcBandpassFilter (txa[channel].bp2.p, 0.0, txa[channel].f_high, 1.0);
 				txa[channel].bp2.p->run = 1;
 			}
 		}
