@@ -30462,6 +30462,10 @@ namespace Thetis
 
                 bool _tx_is_cw = (radio.GetDSPTX(0).CurrentDSPMode == DSPMode.CWL ||
                                   radio.GetDSPTX(0).CurrentDSPMode == DSPMode.CWU);
+                // RADE over: the C encoder emits a double EOO + 60ms trailing silence on
+                // un-key.  Keep the radio keyed until that tail has flushed instead of using
+                // the short analog mute->stop drain.  Capture BEFORE AudioMOXChanged clears it.
+                bool _tx_is_rade = !_tx_is_cw && Audio.RadaeActiveThisOver;
                 double _saved_mic_gain = 0.0;
                 System.Diagnostics.Stopwatch _drain_sw = null;
 
@@ -30470,6 +30474,19 @@ namespace Thetis
                     WDSP.SetChannelState(WDSP.id(1, 0), 0, 1);  // turn off the transmitter (no action if it's already off)
                     if (!cw_fw_keyer && key_up_delay > 0)
                         Thread.Sleep(key_up_delay);
+                }
+                else if (_tx_is_rade)
+                {
+                    // RADE: do NOT mute the TXA panel -- the EOO/modem audio is injected
+                    // upstream of it (pipe.c xradae_tx -> mic_io), so muting would silence the
+                    // EOO.  Engage the C-side silence-hold so the encoder stops ingesting live
+                    // mic and ONLY the queued EOO + trailing silence drains into mic_io.  The
+                    // radio stays keyed until GetRadaeEooFlushed() acks (below).
+                    _saved_mic_gain = radio.GetDSPTX(0).MicGain; // unchanged; restored in finally
+                    cmaster.SetRadaeTxSilenceHold(1);
+                    _drain_sw = System.Diagnostics.Stopwatch.StartNew();
+                    if (mox_delay > 0)
+                        Thread.Sleep(mox_delay);    // configured release delay (PTT still high)
                 }
                 else
                 {
@@ -30503,7 +30520,20 @@ namespace Thetis
                         int _dsp_size = radio.GetDSPTX(0).BufferSize;      // TX DSP block, @ 96000 Hz
                         double _dsp_block_ms = _dsp_size * 1000.0 / 96000.0;
                         int _drain_floor_ms = 132 + (int)Math.Ceiling(3.0 * _dsp_block_ms);
-                        if (_drain_sw != null)
+                        if (_tx_is_rade)
+                        {
+                            // Hold PTT high until the C encoder acks that the EOO + 60ms
+                            // trailing silence have left mic_io (bounded: the double-EOO tail is
+                            // far longer than the analog drain floor).  Then let that tail
+                            // traverse the remaining TXA/VST/modulator path before stopping.
+                            System.Diagnostics.Stopwatch _eoo_sw = System.Diagnostics.Stopwatch.StartNew();
+                            while (cmaster.GetRadaeEooFlushed() == 0 &&
+                                   _eoo_sw.ElapsedMilliseconds < 2500)
+                                Thread.Sleep(5);
+                            cmaster.SetRadaeTxSilenceHold(0);
+                            Thread.Sleep(_drain_floor_ms); // TXA/VST/modulator path latency
+                        }
+                        else if (_drain_sw != null)
                         {
                             long _elapsed = _drain_sw.ElapsedMilliseconds;
                             if (_elapsed < _drain_floor_ms)
@@ -30514,6 +30544,8 @@ namespace Thetis
                 }
                 finally
                 {
+                    if (_tx_is_rade)
+                        cmaster.SetRadaeTxSilenceHold(0); // never leave the encoder held silent
                     if (!_tx_is_cw)
                         radio.GetDSPTX(0).MicGain = _saved_mic_gain; // restore TX source gain
                 }

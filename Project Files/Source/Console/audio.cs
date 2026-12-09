@@ -437,6 +437,12 @@ namespace Thetis
             get { return radae_eoo_emitted_externally; }
             set { radae_eoo_emitted_externally = value; }
         }
+        // Read by the console MOX-release path (before Audio.MOX is cleared) to
+        // select the EOO-flush drain instead of the analog mute->stop drain.
+        public static bool RadaeActiveThisOver
+        {
+            get { return radae_active_this_over; }
+        }
         // Per-over capture for the fldigi TX tap: true when this over should
         // inject modem audio from the fldigi sidecar into the TXA path.
         // Decided at the MOX 0 -> 1 edge, cleared at 1 -> 0.  Mirrors
@@ -462,8 +468,6 @@ namespace Thetis
                     // Skip the emit if the PTTRADE arbiter already emitted the EOO
                     // while holding the radio keyed (Option B); otherwise this is
                     // the normal coupled emit on the un-key edge.
-                    if (radae_active_this_over && !radae_eoo_emitted_externally)
-                        cmaster.RadaeNotifyEndOfOver();    // sets eoo_pending
                     if (radae_active_this_over && !radae_eoo_emitted_externally)
                         cmaster.RadaeNotifyEndOfOver();    // sets eoo_pending
                     radae_eoo_emitted_externally = false;  // one-shot
