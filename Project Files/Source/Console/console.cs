@@ -30526,15 +30526,12 @@ namespace Thetis
                             // trailing silence have left mic_io (bounded: the double-EOO tail is
                             // far longer than the analog drain floor).  Then let that tail
                             // traverse the remaining TXA/VST/modulator path before stopping.
-                            // Use a generous floor for RADE: the analog floor is tight for
-                            // TXA/VST/modulator latency variance and the tail is pure silence.
-                            int _rade_drain_ms = Math.Max(_drain_floor_ms, 400);
                             System.Diagnostics.Stopwatch _eoo_sw = System.Diagnostics.Stopwatch.StartNew();
                             while (cmaster.GetRadaeEooFlushed() == 0 &&
                                    _eoo_sw.ElapsedMilliseconds < 2500)
                                 Thread.Sleep(5);
                             cmaster.SetRadaeTxSilenceHold(0);
-                            Thread.Sleep(_rade_drain_ms); // TXA/VST/modulator path latency
+                            Thread.Sleep(_drain_floor_ms); // TXA/VST/modulator path latency
                         }
                         else if (_drain_sw != null)
                         {
