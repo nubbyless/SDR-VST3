@@ -46220,7 +46220,7 @@
             // lblRadaeReporterCallsign
             // 
             this.lblRadaeReporterCallsign.AutoSize = true;
-            this.lblRadaeReporterCallsign.Location = new System.Drawing.Point(370, 141);
+            this.lblRadaeReporterCallsign.Location = new System.Drawing.Point(5, 63);
             this.lblRadaeReporterCallsign.Name = "lblRadaeReporterCallsign";
             this.lblRadaeReporterCallsign.Size = new System.Drawing.Size(31, 13);
             this.lblRadaeReporterCallsign.TabIndex = 24;
@@ -46228,7 +46228,7 @@
             // 
             // txtRadaeReporterCallsign
             // 
-            this.txtRadaeReporterCallsign.Location = new System.Drawing.Point(405, 138);
+            this.txtRadaeReporterCallsign.Location = new System.Drawing.Point(40, 60);
             this.txtRadaeReporterCallsign.MaxLength = 16;
             this.txtRadaeReporterCallsign.Name = "txtRadaeReporterCallsign";
             this.txtRadaeReporterCallsign.Size = new System.Drawing.Size(100, 20);
@@ -46339,14 +46339,14 @@
             // lblRadaeMicEQBass
             // 
             this.lblRadaeMicEQBass.AutoSize = true;
-            this.lblRadaeMicEQBass.Location = new System.Drawing.Point(20, 217);
+            this.lblRadaeMicEQBass.Location = new System.Drawing.Point(18, 117);
             this.lblRadaeMicEQBass.Name = "lblRadaeMicEQBass";
             this.lblRadaeMicEQBass.TabIndex = 11;
             this.lblRadaeMicEQBass.Text = "Bass (Hz, dB):";
             // 
             // udRadaeMicEQBassFreq
             // 
-            this.udRadaeMicEQBassFreq.Location = new System.Drawing.Point(120, 214);
+            this.udRadaeMicEQBassFreq.Location = new System.Drawing.Point(118, 114);
             this.udRadaeMicEQBassFreq.Maximum = new decimal(new int[] { 500, 0, 0, 0 });
             this.udRadaeMicEQBassFreq.Minimum = new decimal(new int[] { 50, 0, 0, 0 });
             this.udRadaeMicEQBassFreq.Increment = new decimal(new int[] { 10, 0, 0, 0 });
@@ -46360,7 +46360,7 @@
             // 
             // udRadaeMicEQBassGain
             // 
-            this.udRadaeMicEQBassGain.Location = new System.Drawing.Point(190, 214);
+            this.udRadaeMicEQBassGain.Location = new System.Drawing.Point(188, 114);
             this.udRadaeMicEQBassGain.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
             this.udRadaeMicEQBassGain.Minimum = new decimal(new int[] { 20, 0, 0, System.Int32.MinValue });
             this.udRadaeMicEQBassGain.Increment = new decimal(new int[] { 1, 0, 0, 0x10000 });
@@ -46375,14 +46375,14 @@
             // lblRadaeMicEQMid
             // 
             this.lblRadaeMicEQMid.AutoSize = true;
-            this.lblRadaeMicEQMid.Location = new System.Drawing.Point(20, 240);
+            this.lblRadaeMicEQMid.Location = new System.Drawing.Point(18, 145);
             this.lblRadaeMicEQMid.Name = "lblRadaeMicEQMid";
             this.lblRadaeMicEQMid.TabIndex = 14;
             this.lblRadaeMicEQMid.Text = "Mid (Hz, dB, Q):";
             // 
             // udRadaeMicEQMidFreq
             // 
-            this.udRadaeMicEQMidFreq.Location = new System.Drawing.Point(120, 237);
+            this.udRadaeMicEQMidFreq.Location = new System.Drawing.Point(118, 142);
             this.udRadaeMicEQMidFreq.Maximum = new decimal(new int[] { 4000, 0, 0, 0 });
             this.udRadaeMicEQMidFreq.Minimum = new decimal(new int[] { 200, 0, 0, 0 });
             this.udRadaeMicEQMidFreq.Increment = new decimal(new int[] { 50, 0, 0, 0 });
@@ -46396,7 +46396,7 @@
             // 
             // udRadaeMicEQMidGain
             // 
-            this.udRadaeMicEQMidGain.Location = new System.Drawing.Point(190, 237);
+            this.udRadaeMicEQMidGain.Location = new System.Drawing.Point(188, 142);
             this.udRadaeMicEQMidGain.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
             this.udRadaeMicEQMidGain.Minimum = new decimal(new int[] { 20, 0, 0, System.Int32.MinValue });
             this.udRadaeMicEQMidGain.Increment = new decimal(new int[] { 1, 0, 0, 0x10000 });
@@ -46410,7 +46410,7 @@
             // 
             // udRadaeMicEQMidQ
             // 
-            this.udRadaeMicEQMidQ.Location = new System.Drawing.Point(250, 237);
+            this.udRadaeMicEQMidQ.Location = new System.Drawing.Point(248, 142);
             this.udRadaeMicEQMidQ.Maximum = new decimal(new int[] { 50, 0, 0, 0x10000 });
             this.udRadaeMicEQMidQ.Minimum = new decimal(new int[] { 1, 0, 0, 0x10000 });
             this.udRadaeMicEQMidQ.Increment = new decimal(new int[] { 1, 0, 0, 0x10000 });
@@ -46425,14 +46425,14 @@
             // lblRadaeMicEQTreble
             // 
             this.lblRadaeMicEQTreble.AutoSize = true;
-            this.lblRadaeMicEQTreble.Location = new System.Drawing.Point(20, 263);
+            this.lblRadaeMicEQTreble.Location = new System.Drawing.Point(18, 173);
             this.lblRadaeMicEQTreble.Name = "lblRadaeMicEQTreble";
             this.lblRadaeMicEQTreble.TabIndex = 18;
             this.lblRadaeMicEQTreble.Text = "Treble (Hz, dB):";
             // 
             // udRadaeMicEQTrebleFreq
             // 
-            this.udRadaeMicEQTrebleFreq.Location = new System.Drawing.Point(120, 260);
+            this.udRadaeMicEQTrebleFreq.Location = new System.Drawing.Point(118, 170);
             this.udRadaeMicEQTrebleFreq.Maximum = new decimal(new int[] { 8000, 0, 0, 0 });
             this.udRadaeMicEQTrebleFreq.Minimum = new decimal(new int[] { 1000, 0, 0, 0 });
             this.udRadaeMicEQTrebleFreq.Increment = new decimal(new int[] { 100, 0, 0, 0 });
@@ -46446,7 +46446,7 @@
             // 
             // udRadaeMicEQTrebleGain
             // 
-            this.udRadaeMicEQTrebleGain.Location = new System.Drawing.Point(190, 260);
+            this.udRadaeMicEQTrebleGain.Location = new System.Drawing.Point(188, 170);
             this.udRadaeMicEQTrebleGain.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
             this.udRadaeMicEQTrebleGain.Minimum = new decimal(new int[] { 20, 0, 0, System.Int32.MinValue });
             this.udRadaeMicEQTrebleGain.Increment = new decimal(new int[] { 1, 0, 0, 0x10000 });
@@ -46461,14 +46461,14 @@
             // lblRadaeMicEQVol
             // 
             this.lblRadaeMicEQVol.AutoSize = true;
-            this.lblRadaeMicEQVol.Location = new System.Drawing.Point(20, 286);
+            this.lblRadaeMicEQVol.Location = new System.Drawing.Point(18, 201);
             this.lblRadaeMicEQVol.Name = "lblRadaeMicEQVol";
             this.lblRadaeMicEQVol.TabIndex = 21;
             this.lblRadaeMicEQVol.Text = "Post EQ gain (dB):";
             // 
             // udRadaeMicEQVol
             // 
-            this.udRadaeMicEQVol.Location = new System.Drawing.Point(120, 283);
+            this.udRadaeMicEQVol.Location = new System.Drawing.Point(118, 198);
             this.udRadaeMicEQVol.Maximum = new decimal(new int[] { 20, 0, 0, 0 });
             this.udRadaeMicEQVol.Minimum = new decimal(new int[] { 20, 0, 0, System.Int32.MinValue });
             this.udRadaeMicEQVol.Increment = new decimal(new int[] { 1, 0, 0, 0 });
@@ -46484,7 +46484,7 @@
             // 
             this.chkRADAEReporter.AutoSize = true;
             this.chkRADAEReporter.Image = null;
-            this.chkRADAEReporter.Location = new System.Drawing.Point(370, 115);
+            this.chkRADAEReporter.Location = new System.Drawing.Point(5, 20);
             this.chkRADAEReporter.Name = "chkRADAEReporter";
             this.chkRADAEReporter.Size = new System.Drawing.Size(180, 17);
             this.chkRADAEReporter.TabIndex = 23;
@@ -46497,7 +46497,7 @@
             // 
             this.chkRADAEIgnoreQsy.AutoSize = true;
             this.chkRADAEIgnoreQsy.Image = null;
-            this.chkRADAEIgnoreQsy.Location = new System.Drawing.Point(503, 115);
+            this.chkRADAEIgnoreQsy.Location = new System.Drawing.Point(138, 20);
             this.chkRADAEIgnoreQsy.Name = "chkRADAEIgnoreQsy";
             this.chkRADAEIgnoreQsy.Size = new System.Drawing.Size(130, 17);
             this.chkRADAEIgnoreQsy.TabIndex = 24;
@@ -46512,7 +46512,7 @@
             this.chkRADAEReporterUTC.Checked = true;
             this.chkRADAEReporterUTC.CheckState = System.Windows.Forms.CheckState.Checked;
             this.chkRADAEReporterUTC.Image = null;
-            this.chkRADAEReporterUTC.Location = new System.Drawing.Point(642, 115);
+            this.chkRADAEReporterUTC.Location = new System.Drawing.Point(277, 20);
             this.chkRADAEReporterUTC.Name = "chkRADAEReporterUTC";
             this.chkRADAEReporterUTC.Size = new System.Drawing.Size(48, 17);
             this.chkRADAEReporterUTC.TabIndex = 25;
@@ -46524,14 +46524,14 @@
             // lblRadaeReporterGrid
             // 
             this.lblRadaeReporterGrid.AutoSize = true;
-            this.lblRadaeReporterGrid.Location = new System.Drawing.Point(520, 141);
+            this.lblRadaeReporterGrid.Location = new System.Drawing.Point(155, 63);
             this.lblRadaeReporterGrid.Name = "lblRadaeReporterGrid";
             this.lblRadaeReporterGrid.TabIndex = 26;
             this.lblRadaeReporterGrid.Text = "Grid:";
             // 
             // txtRadaeReporterGrid
             // 
-            this.txtRadaeReporterGrid.Location = new System.Drawing.Point(560, 138);
+            this.txtRadaeReporterGrid.Location = new System.Drawing.Point(195, 60);
             this.txtRadaeReporterGrid.MaxLength = 6;
             this.txtRadaeReporterGrid.Name = "txtRadaeReporterGrid";
             this.txtRadaeReporterGrid.Size = new System.Drawing.Size(90, 20);
@@ -46543,7 +46543,7 @@
             // lblRadaeReporterMsg
             // 
             this.lblRadaeReporterMsg.AutoSize = true;
-            this.lblRadaeReporterMsg.Location = new System.Drawing.Point(370, 164);
+            this.lblRadaeReporterMsg.Location = new System.Drawing.Point(5, 91);
             this.lblRadaeReporterMsg.Name = "lblRadaeReporterMsg";
             this.lblRadaeReporterMsg.Size = new System.Drawing.Size(31, 13);
             this.lblRadaeReporterMsg.TabIndex = 28;
@@ -46551,7 +46551,7 @@
             // 
             // txtRadaeReporterMsg
             // 
-            this.txtRadaeReporterMsg.Location = new System.Drawing.Point(435, 161);
+            this.txtRadaeReporterMsg.Location = new System.Drawing.Point(70, 88);
             this.txtRadaeReporterMsg.MaxLength = 80;
             this.txtRadaeReporterMsg.Name = "txtRadaeReporterMsg";
             this.txtRadaeReporterMsg.Size = new System.Drawing.Size(245, 20);
@@ -46721,7 +46721,7 @@
             // 
             this.chkRADAEReporting.AutoSize = true;
             this.chkRADAEReporting.Image = null;
-            this.chkRADAEReporting.Location = new System.Drawing.Point(370, 185);
+            this.chkRADAEReporting.Location = new System.Drawing.Point(5, 116);
             this.chkRADAEReporting.Name = "chkRADAEReporting";
             this.chkRADAEReporting.Size = new System.Drawing.Size(140, 17);
             this.chkRADAEReporting.TabIndex = 30;
@@ -46864,14 +46864,14 @@
             // lblRadaeReporterMsgRX2
             // 
             this.lblRadaeReporterMsgRX2.AutoSize = true;
-            this.lblRadaeReporterMsgRX2.Location = new System.Drawing.Point(370, 208);
+            this.lblRadaeReporterMsgRX2.Location = new System.Drawing.Point(5, 144);
             this.lblRadaeReporterMsgRX2.Name = "lblRadaeReporterMsgRX2";
             this.lblRadaeReporterMsgRX2.TabIndex = 65;
             this.lblRadaeReporterMsgRX2.Text = "RX2Msg:";
             // 
             // txtRadaeReporterMsgRX2
             // 
-            this.txtRadaeReporterMsgRX2.Location = new System.Drawing.Point(435, 205);
+            this.txtRadaeReporterMsgRX2.Location = new System.Drawing.Point(70, 141);
             this.txtRadaeReporterMsgRX2.MaxLength = 80;
             this.txtRadaeReporterMsgRX2.Name = "txtRadaeReporterMsgRX2";
             this.txtRadaeReporterMsgRX2.Size = new System.Drawing.Size(245, 20);
@@ -46883,7 +46883,7 @@
             // 
             this.chkRADAEReportingRX2.AutoSize = true;
             this.chkRADAEReportingRX2.Image = null;
-            this.chkRADAEReportingRX2.Location = new System.Drawing.Point(370, 229);
+            this.chkRADAEReportingRX2.Location = new System.Drawing.Point(5, 169);
             this.chkRADAEReportingRX2.Name = "chkRADAEReportingRX2";
             this.chkRADAEReportingRX2.Size = new System.Drawing.Size(140, 17);
             this.chkRADAEReportingRX2.TabIndex = 67;
