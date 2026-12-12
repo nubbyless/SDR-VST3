@@ -46249,7 +46249,7 @@
             this.lblRadaeRxLevel.Location = new System.Drawing.Point(10, 92);
             this.lblRadaeRxLevel.Name = "lblRadaeRxLevel";
             this.lblRadaeRxLevel.TabIndex = 4;
-            this.lblRadaeRxLevel.Text = "RX1RADE Rx level";
+            this.lblRadaeRxLevel.Text = "RX1 Modem Rx level";
             // 
             // udRadaeRxLevel
             // 
@@ -46262,7 +46262,7 @@
             this.udRadaeRxLevel.Size = new System.Drawing.Size(55, 20);
             this.udRadaeRxLevel.TabIndex = 5;
             this.udRadaeRxLevel.Value = new decimal(new int[] { 0, 0, 0, 0 });
-            this.toolTip1.SetToolTip(this.udRadaeRxLevel, "Linear gain applied to RX1 audio at the RADE decoder INPUT (g_radae_rx_dial_scale = 10^(dB/20)). Has effect only when RADE is enabled. Range -40..+40 dB, 1 dB step. 0 dB = unity.");
+            this.toolTip1.SetToolTip(this.udRadaeRxLevel, "Linear gain applied to RX1 audio at the RADE decoder INPUT (modem input level, g_radae_rx_dial_scale = 10^(dB/20)). Affects decode/SNR/clip, not speaker volume. Range -40..+40 dB, 1 dB step. 0 dB = unity.");
             this.udRadaeRxLevel.ValueChanged += new System.EventHandler(this.udRadaeRxLevel_ValueChanged);
             // 
             // chkRadaeMicRNNoise
@@ -46698,7 +46698,7 @@
             this.lblRadaeRxLevelRX2.Location = new System.Drawing.Point(370, 92);
             this.lblRadaeRxLevelRX2.Name = "lblRadaeRxLevelRX2";
             this.lblRadaeRxLevelRX2.TabIndex = 62;
-            this.lblRadaeRxLevelRX2.Text = "RX2RADE Rx level";
+            this.lblRadaeRxLevelRX2.Text = "RX2 Modem Rx level";
             // 
             // udRadaeRxLevelRX2
             // 
@@ -46711,7 +46711,7 @@
             this.udRadaeRxLevelRX2.Size = new System.Drawing.Size(55, 20);
             this.udRadaeRxLevelRX2.TabIndex = 63;
             this.udRadaeRxLevelRX2.Value = new decimal(new int[] { 0, 0, 0, 0 });
-            this.toolTip1.SetToolTip(this.udRadaeRxLevelRX2, "RX2 RADE decoder input level (dB).  Independent of RX1 RxLevel.");
+            this.toolTip1.SetToolTip(this.udRadaeRxLevelRX2, "RX2 RADE decoder INPUT level (modem input level, dB). Affects decode/SNR/clip, not speaker volume. Independent of RX1.");
             this.udRadaeRxLevelRX2.ValueChanged += new System.EventHandler(this.udRadaeRxLevelRX2_ValueChanged);
             // 
             // lblRadaeReporterMsgRX2
