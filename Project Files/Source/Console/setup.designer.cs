@@ -2831,6 +2831,10 @@
             this.chkRADAEReportingRX2 = new System.Windows.Forms.CheckBoxTS();
             this.lblRadaeRxLevelRX2 = new System.Windows.Forms.LabelTS();
             this.udRadaeRxLevelRX2 = new System.Windows.Forms.NumericUpDownTS();
+            this.lblRadaeRxAFGain = new System.Windows.Forms.LabelTS();
+            this.udRadaeRxAFGain = new System.Windows.Forms.NumericUpDownTS();
+            this.lblRadaeRxAFGainRX2 = new System.Windows.Forms.LabelTS();
+            this.udRadaeRxAFGainRX2 = new System.Windows.Forms.NumericUpDownTS();
             this.lblRadaeReporterMsgRX2 = new System.Windows.Forms.LabelTS();
             this.txtRadaeReporterMsgRX2 = new System.Windows.Forms.TextBoxTS();
             this.lblRadaeMicLevel = new System.Windows.Forms.LabelTS();
@@ -2861,6 +2865,10 @@
             this.txtRadaeReporterGrid = new System.Windows.Forms.TextBoxTS();
             this.txtRadaeReporterMsg = new System.Windows.Forms.TextBoxTS();
             this.grpRadaeDiagnostics = new System.Windows.Forms.GroupBox();
+            this.grpRadeReporting = new System.Windows.Forms.GroupBox();
+            this.grpRadeTxAudio = new System.Windows.Forms.GroupBox();
+            this.grpRadeRx1 = new System.Windows.Forms.GroupBox();
+            this.grpRadeRx2 = new System.Windows.Forms.GroupBox();
             this.chkRadaeBypassEncoder = new System.Windows.Forms.CheckBox();
             this.chkRadaeBypassEncoderCore = new System.Windows.Forms.CheckBox();
             this.chkRadaeBypassRmatch = new System.Windows.Forms.CheckBox();
@@ -46083,54 +46091,62 @@
             // tpDSPRADE
             // 
             this.tpDSPRADE.BackColor = System.Drawing.SystemColors.Control;
-            this.tpDSPRADE.Controls.Add(this.chkRADAE);
-            this.tpDSPRADE.Controls.Add(this.chkRADAELoopback);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeMicLevel);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicLevel);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeRxLevel);
-            this.tpDSPRADE.Controls.Add(this.udRadaeRxLevel);
-            this.tpDSPRADE.Controls.Add(this.chkRadaeMicRNNoise);
-            this.tpDSPRADE.Controls.Add(this.chkRadaeMicAGC);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeMicAGCTarget);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicAGCTarget);
-            this.tpDSPRADE.Controls.Add(this.chkRadaeMicEQ);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQBass);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQBassFreq);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQBassGain);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQMid);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQMidFreq);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQMidGain);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQMidQ);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQTreble);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQTrebleFreq);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQTrebleGain);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQVol);
-            this.tpDSPRADE.Controls.Add(this.udRadaeMicEQVol);
-            this.tpDSPRADE.Controls.Add(this.chkRADAEReporter);
-            this.tpDSPRADE.Controls.Add(this.chkRADAEIgnoreQsy);
-            this.tpDSPRADE.Controls.Add(this.chkRADAEReporterUTC);
-            this.tpDSPRADE.Controls.Add(this.chkRADAEReporting);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeReporterCallsign);
-            this.tpDSPRADE.Controls.Add(this.txtRadaeReporterCallsign);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeReporterGrid);
-            this.tpDSPRADE.Controls.Add(this.txtRadaeReporterGrid);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeReporterMsg);
-            this.tpDSPRADE.Controls.Add(this.txtRadaeReporterMsg);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAE);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAELoopback);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeMicLevel);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicLevel);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeRxLevel);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeRxLevel);
+            // this.tpDSPRADE.Controls.Add(this.chkRadaeMicRNNoise);
+            // this.tpDSPRADE.Controls.Add(this.chkRadaeMicAGC);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeMicAGCTarget);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicAGCTarget);
+            // this.tpDSPRADE.Controls.Add(this.chkRadaeMicEQ);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQBass);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQBassFreq);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQBassGain);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQMid);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQMidFreq);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQMidGain);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQMidQ);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQTreble);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQTrebleFreq);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQTrebleGain);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeMicEQVol);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeMicEQVol);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAEReporter);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAEIgnoreQsy);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAEReporterUTC);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAEReporting);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeReporterCallsign);
+            // this.tpDSPRADE.Controls.Add(this.txtRadaeReporterCallsign);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeReporterGrid);
+            // this.tpDSPRADE.Controls.Add(this.txtRadaeReporterGrid);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeReporterMsg);
+            // this.tpDSPRADE.Controls.Add(this.txtRadaeReporterMsg);
             this.tpDSPRADE.Controls.Add(this.grpRadaeDiagnostics);
+            this.tpDSPRADE.Controls.Add(this.grpRadeRx2);
+            this.tpDSPRADE.Controls.Add(this.grpRadeRx1);
+            this.tpDSPRADE.Controls.Add(this.grpRadeTxAudio);
+            this.tpDSPRADE.Controls.Add(this.grpRadeReporting);
             // Dual-RX RADE additions.
-            this.tpDSPRADE.Controls.Add(this.chkRX1RadeControl);
-            this.tpDSPRADE.Controls.Add(this.chkRX2RadeControl);
-            this.tpDSPRADE.Controls.Add(this.chkRX1Measure);
+            // this.tpDSPRADE.Controls.Add(this.chkRX1RadeControl);
+            // this.tpDSPRADE.Controls.Add(this.chkRX2RadeControl);
+            // this.tpDSPRADE.Controls.Add(this.chkRX1Measure);
             this.tpDSPRADE.Controls.Add(this.chkTXMeasure);
-            this.tpDSPRADE.Controls.Add(this.chkRX2Measure);
-            this.tpDSPRADE.Controls.Add(this.chkRADAERX2);
+            // this.tpDSPRADE.Controls.Add(this.chkRX2Measure);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAERX2);
             this.tpDSPRADE.Controls.Add(this.cmbRX1RADEVersion);
             this.tpDSPRADE.Controls.Add(this.cmbRX2RADEVersion);
-            this.tpDSPRADE.Controls.Add(this.chkRADAEReportingRX2);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeRxLevelRX2);
-            this.tpDSPRADE.Controls.Add(this.udRadaeRxLevelRX2);
-            this.tpDSPRADE.Controls.Add(this.lblRadaeReporterMsgRX2);
-            this.tpDSPRADE.Controls.Add(this.txtRadaeReporterMsgRX2);
+            // this.tpDSPRADE.Controls.Add(this.chkRADAEReportingRX2);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeRxLevelRX2);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeRxLevelRX2);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeRxAFGainRX2);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeRxAFGainRX2);
+            // this.tpDSPRADE.Controls.Add(this.udRadaeRxAFGain);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeRxAFGain);
+            // this.tpDSPRADE.Controls.Add(this.lblRadaeReporterMsgRX2);
+            // this.tpDSPRADE.Controls.Add(this.txtRadaeReporterMsgRX2);
             this.tpDSPRADE.Location = new System.Drawing.Point(4, 22);
             this.tpDSPRADE.Name = "tpDSPRADE";
             this.tpDSPRADE.Padding = new System.Windows.Forms.Padding(3);
@@ -46142,7 +46158,7 @@
             // 
             this.chkRADAE.AutoSize = true;
             this.chkRADAE.Image = null;
-            this.chkRADAE.Location = new System.Drawing.Point(10, 33);
+            this.chkRADAE.Location = new System.Drawing.Point(13, 17);
             this.chkRADAE.Name = "chkRADAE";
             this.chkRADAE.Size = new System.Drawing.Size(92, 17);
             this.chkRADAE.TabIndex = 0;
@@ -46155,7 +46171,7 @@
             // 
             this.chkRADAERX2.AutoSize = true;
             this.chkRADAERX2.Image = null;
-            this.chkRADAERX2.Location = new System.Drawing.Point(370, 33);
+            this.chkRADAERX2.Location = new System.Drawing.Point(13, 21);
             this.chkRADAERX2.Name = "chkRADAERX2";
             this.chkRADAERX2.Size = new System.Drawing.Size(92, 17);
             this.chkRADAERX2.TabIndex = 60;
@@ -46168,11 +46184,11 @@
             // 
             this.chkRADAELoopback.AutoSize = true;
             this.chkRADAELoopback.Image = null;
-            this.chkRADAELoopback.Location = new System.Drawing.Point(10, 56);
+            this.chkRADAELoopback.Location = new System.Drawing.Point(13, 60);
             this.chkRADAELoopback.Name = "chkRADAELoopback";
             this.chkRADAELoopback.Size = new System.Drawing.Size(210, 17);
             this.chkRADAELoopback.TabIndex = 1;
-            this.chkRADAELoopback.Text = "RX1RADE Loopback Test enable/disable";
+            this.chkRADAELoopback.Text = "RADE Loopback Test enable/disable";
             this.toolTip1.SetToolTip(this.chkRADAELoopback, "Diagnostic loopback. When this AND 'RX1RADE enable' are both ON, the encoder's modem audio is diverted into the decoder's input, bypassing the radio. mic_io is silenced so no RF is produced.");
             this.chkRADAELoopback.UseVisualStyleBackColor = true;
             this.chkRADAELoopback.CheckedChanged += new System.EventHandler(this.chkRADAELoopback_CheckedChanged);
@@ -46224,14 +46240,14 @@
             // lblRadaeMicLevel
             // 
             this.lblRadaeMicLevel.AutoSize = true;
-            this.lblRadaeMicLevel.Location = new System.Drawing.Point(10, 115);
+            this.lblRadaeMicLevel.Location = new System.Drawing.Point(8, 18);
             this.lblRadaeMicLevel.Name = "lblRadaeMicLevel";
             this.lblRadaeMicLevel.TabIndex = 2;
             this.lblRadaeMicLevel.Text = "RADE Mic level (dB):";
             // 
             // udRadaeMicLevel
             // 
-            this.udRadaeMicLevel.Location = new System.Drawing.Point(135, 112);
+            this.udRadaeMicLevel.Location = new System.Drawing.Point(133, 15);
             this.udRadaeMicLevel.Maximum = new decimal(new int[] { 40, 0, 0, 0 });
             this.udRadaeMicLevel.Minimum = new decimal(new int[] { 40, 0, 0, System.Int32.MinValue });
             this.udRadaeMicLevel.Increment = new decimal(new int[] { 1, 0, 0, 0 });
@@ -46246,14 +46262,14 @@
             // lblRadaeRxLevel
             // 
             this.lblRadaeRxLevel.AutoSize = true;
-            this.lblRadaeRxLevel.Location = new System.Drawing.Point(10, 92);
+            this.lblRadaeRxLevel.Location = new System.Drawing.Point(13, 85);
             this.lblRadaeRxLevel.Name = "lblRadaeRxLevel";
             this.lblRadaeRxLevel.TabIndex = 4;
             this.lblRadaeRxLevel.Text = "RX1 Modem Rx level";
             // 
             // udRadaeRxLevel
             // 
-            this.udRadaeRxLevel.Location = new System.Drawing.Point(135, 89);
+            this.udRadaeRxLevel.Location = new System.Drawing.Point(138, 82);
             this.udRadaeRxLevel.Maximum = new decimal(new int[] { 40, 0, 0, 0 });
             this.udRadaeRxLevel.Minimum = new decimal(new int[] { 100, 0, 0, System.Int32.MinValue });
             this.udRadaeRxLevel.Increment = new decimal(new int[] { 1, 0, 0, 0 });
@@ -46268,7 +46284,7 @@
             // chkRadaeMicRNNoise
             // 
             this.chkRadaeMicRNNoise.AutoSize = true;
-            this.chkRadaeMicRNNoise.Location = new System.Drawing.Point(10, 145);
+            this.chkRadaeMicRNNoise.Location = new System.Drawing.Point(8, 43);
             this.chkRadaeMicRNNoise.Name = "chkRadaeMicRNNoise";
             this.chkRadaeMicRNNoise.TabIndex = 6;
             this.chkRadaeMicRNNoise.Text = "RADE Mic RNNoise enable";
@@ -46279,7 +46295,7 @@
             // chkRadaeMicAGC
             // 
             this.chkRadaeMicAGC.AutoSize = true;
-            this.chkRadaeMicAGC.Location = new System.Drawing.Point(10, 168);
+            this.chkRadaeMicAGC.Location = new System.Drawing.Point(8, 66);
             this.chkRadaeMicAGC.Name = "chkRadaeMicAGC";
             this.chkRadaeMicAGC.TabIndex = 7;
             this.chkRadaeMicAGC.Text = "RADE Mic AGC enable";
@@ -46290,14 +46306,14 @@
             // lblRadaeMicAGCTarget
             // 
             this.lblRadaeMicAGCTarget.AutoSize = true;
-            this.lblRadaeMicAGCTarget.Location = new System.Drawing.Point(180, 170);
+            this.lblRadaeMicAGCTarget.Location = new System.Drawing.Point(178, 68);
             this.lblRadaeMicAGCTarget.Name = "lblRadaeMicAGCTarget";
             this.lblRadaeMicAGCTarget.TabIndex = 8;
             this.lblRadaeMicAGCTarget.Text = "LUFS:";
             // 
             // udRadaeMicAGCTarget
             // 
-            this.udRadaeMicAGCTarget.Location = new System.Drawing.Point(220, 167);
+            this.udRadaeMicAGCTarget.Location = new System.Drawing.Point(218, 65);
             this.udRadaeMicAGCTarget.Maximum = new decimal(new int[] { 0, 0, 0, 0 });
             this.udRadaeMicAGCTarget.Minimum = new decimal(new int[] { 30, 0, 0, System.Int32.MinValue });
             this.udRadaeMicAGCTarget.Increment = new decimal(new int[] { 1, 0, 0, 0 });
@@ -46312,7 +46328,7 @@
             // chkRadaeMicEQ
             // 
             this.chkRadaeMicEQ.AutoSize = true;
-            this.chkRadaeMicEQ.Location = new System.Drawing.Point(10, 191);
+            this.chkRadaeMicEQ.Location = new System.Drawing.Point(8, 89);
             this.chkRadaeMicEQ.Name = "chkRadaeMicEQ";
             this.chkRadaeMicEQ.TabIndex = 10;
             this.chkRadaeMicEQ.Text = "RADE Mic EQ enable";
@@ -46448,7 +46464,7 @@
             this.lblRadaeMicEQVol.Location = new System.Drawing.Point(20, 286);
             this.lblRadaeMicEQVol.Name = "lblRadaeMicEQVol";
             this.lblRadaeMicEQVol.TabIndex = 21;
-            this.lblRadaeMicEQVol.Text = "Vol (dB):";
+            this.lblRadaeMicEQVol.Text = "Post EQ gain (dB):";
             // 
             // udRadaeMicEQVol
             // 
@@ -46472,7 +46488,7 @@
             this.chkRADAEReporter.Name = "chkRADAEReporter";
             this.chkRADAEReporter.Size = new System.Drawing.Size(180, 17);
             this.chkRADAEReporter.TabIndex = 23;
-            this.chkRADAEReporter.Text = "RX1RADE Reporter";
+            this.chkRADAEReporter.Text = "RADE Reporter";
             this.toolTip1.SetToolTip(this.chkRADAEReporter, "Connects to qso.freedv.org as a 'report' client and shows the live FreeDV station list. Uses the Callsign / Locator / Msg fields below. Frequency, TX state and RADE SNR reports are sent automatically while this is enabled.");
             this.chkRADAEReporter.UseVisualStyleBackColor = true;
             this.chkRADAEReporter.CheckedChanged += new System.EventHandler(this.chkRADAEReporter_CheckedChanged);
@@ -46542,6 +46558,93 @@
             this.txtRadaeReporterMsg.TabIndex = 29;
             this.toolTip1.SetToolTip(this.txtRadaeReporterMsg, "Free-form status message visible on qso.freedv.org");
             this.txtRadaeReporterMsg.TextChanged += new System.EventHandler(this.txtRadaeReporterMsg_TextChanged);
+            // 
+            // grpRadeRx2
+            // 
+            this.grpRadeRx2.Controls.Add(this.chkRADAERX2);
+            this.grpRadeRx2.Controls.Add(this.chkRX2RadeControl);
+            this.grpRadeRx2.Controls.Add(this.chkRX2Measure);
+            this.grpRadeRx2.Controls.Add(this.lblRadaeRxLevelRX2);
+            this.grpRadeRx2.Controls.Add(this.udRadaeRxLevelRX2);
+            this.grpRadeRx2.Controls.Add(this.lblRadaeRxAFGainRX2);
+            this.grpRadeRx2.Controls.Add(this.udRadaeRxAFGainRX2);
+            this.grpRadeRx2.Location = new System.Drawing.Point(365, 5);
+            this.grpRadeRx2.Name = "grpRadeRx2";
+            this.grpRadeRx2.Size = new System.Drawing.Size(255, 155);
+            this.grpRadeRx2.TabIndex = 103;
+            this.grpRadeRx2.TabStop = false;
+            this.grpRadeRx2.Text = "RX2 Controls";
+            // 
+            // 
+            // grpRadeRx1
+            // 
+            this.grpRadeRx1.Controls.Add(this.chkRADAE);
+            this.grpRadeRx1.Controls.Add(this.chkRX1RadeControl);
+            this.grpRadeRx1.Controls.Add(this.chkRX1Measure);
+            this.grpRadeRx1.Controls.Add(this.chkRADAELoopback);
+            this.grpRadeRx1.Controls.Add(this.lblRadaeRxLevel);
+            this.grpRadeRx1.Controls.Add(this.udRadaeRxLevel);
+            this.grpRadeRx1.Controls.Add(this.lblRadaeRxAFGain);
+            this.grpRadeRx1.Controls.Add(this.udRadaeRxAFGain);
+            this.grpRadeRx1.Location = new System.Drawing.Point(5, 5);
+            this.grpRadeRx1.Name = "grpRadeRx1";
+            this.grpRadeRx1.Size = new System.Drawing.Size(345, 159);
+            this.grpRadeRx1.TabIndex = 102;
+            this.grpRadeRx1.TabStop = false;
+            this.grpRadeRx1.Text = "RX1 Controls";
+            // 
+            // 
+            // grpRadeTxAudio
+            // 
+            this.grpRadeTxAudio.Controls.Add(this.lblRadaeMicLevel);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicLevel);
+            this.grpRadeTxAudio.Controls.Add(this.chkRadaeMicRNNoise);
+            this.grpRadeTxAudio.Controls.Add(this.chkRadaeMicAGC);
+            this.grpRadeTxAudio.Controls.Add(this.lblRadaeMicAGCTarget);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicAGCTarget);
+            this.grpRadeTxAudio.Controls.Add(this.chkRadaeMicEQ);
+            this.grpRadeTxAudio.Controls.Add(this.lblRadaeMicEQBass);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQBassFreq);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQBassGain);
+            this.grpRadeTxAudio.Controls.Add(this.lblRadaeMicEQMid);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQMidFreq);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQMidGain);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQMidQ);
+            this.grpRadeTxAudio.Controls.Add(this.lblRadaeMicEQTreble);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQTrebleFreq);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQTrebleGain);
+            this.grpRadeTxAudio.Controls.Add(this.lblRadaeMicEQVol);
+            this.grpRadeTxAudio.Controls.Add(this.udRadaeMicEQVol);
+            this.grpRadeTxAudio.Location = new System.Drawing.Point(10, 165);
+            this.grpRadeTxAudio.Name = "grpRadeTxAudio";
+            this.grpRadeTxAudio.Size = new System.Drawing.Size(340, 235);
+            this.grpRadeTxAudio.TabIndex = 101;
+            this.grpRadeTxAudio.TabStop = false;
+            this.grpRadeTxAudio.Text = "TX Audio Controls";
+            // 
+            // 
+            // grpRadeReporting
+            // 
+            this.grpRadeReporting.Controls.Add(this.chkRADAEReporter);
+            this.grpRadeReporting.Controls.Add(this.chkRADAEIgnoreQsy);
+            this.grpRadeReporting.Controls.Add(this.chkRADAEReporterUTC);
+            this.grpRadeReporting.Controls.Add(this.lblRadaeReporterGrid);
+            this.grpRadeReporting.Controls.Add(this.txtRadaeReporterGrid);
+            this.grpRadeReporting.Controls.Add(this.lblRadaeReporterCallsign);
+            this.grpRadeReporting.Controls.Add(this.txtRadaeReporterCallsign);
+            this.grpRadeReporting.Controls.Add(this.lblRadaeReporterMsg);
+            this.grpRadeReporting.Controls.Add(this.txtRadaeReporterMsg);
+            this.grpRadeReporting.Controls.Add(this.chkRADAEReporting);
+            this.grpRadeReporting.Controls.Add(this.lblRadaeReporterMsgRX2);
+            this.grpRadeReporting.Controls.Add(this.txtRadaeReporterMsgRX2);
+            this.grpRadeReporting.Controls.Add(this.chkRADAEReportingRX2);
+            this.grpRadeReporting.Location = new System.Drawing.Point(365, 175);
+            this.grpRadeReporting.Name = "grpRadeReporting";
+            this.grpRadeReporting.Size = new System.Drawing.Size(345, 200);
+            this.grpRadeReporting.TabIndex = 100;
+            this.grpRadeReporting.TabStop = false;
+            this.grpRadeReporting.Text = "RADE Reporting";
+            // 
             // 
             // grpRadaeDiagnostics
             // 
@@ -46631,7 +46734,7 @@
             // 
             this.chkRX1RadeControl.AutoSize = true;
             this.chkRX1RadeControl.Image = null;
-            this.chkRX1RadeControl.Location = new System.Drawing.Point(10, 10);
+            this.chkRX1RadeControl.Location = new System.Drawing.Point(200, 10);
             this.chkRX1RadeControl.Name = "chkRX1RadeControl";
             this.chkRX1RadeControl.Size = new System.Drawing.Size(125, 17);
             this.chkRX1RadeControl.TabIndex = 58;
@@ -46644,7 +46747,7 @@
             // 
             this.chkRX2RadeControl.AutoSize = true;
             this.chkRX2RadeControl.Image = null;
-            this.chkRX2RadeControl.Location = new System.Drawing.Point(370, 10);
+            this.chkRX2RadeControl.Location = new System.Drawing.Point(13, -4);
             this.chkRX2RadeControl.Name = "chkRX2RadeControl";
             this.chkRX2RadeControl.Size = new System.Drawing.Size(125, 17);
             this.chkRX2RadeControl.TabIndex = 59;
@@ -46657,7 +46760,7 @@
             // 
             this.chkRX1Measure.AutoSize = true;
             this.chkRX1Measure.Image = null;
-            this.chkRX1Measure.Location = new System.Drawing.Point(140, 10);
+            this.chkRX1Measure.Location = new System.Drawing.Point(13, 40);
             this.chkRX1Measure.Name = "chkRX1Measure";
             this.chkRX1Measure.Size = new System.Drawing.Size(80, 17);
             this.chkRX1Measure.TabIndex = 158;
@@ -46670,7 +46773,7 @@
             // 
             this.chkTXMeasure.AutoSize = true;
             this.chkTXMeasure.Image = null;
-            this.chkTXMeasure.Location = new System.Drawing.Point(237, 10);
+            this.chkTXMeasure.Location = new System.Drawing.Point(640, 10);
             this.chkTXMeasure.Name = "chkTXMeasure";
             this.chkTXMeasure.Size = new System.Drawing.Size(80, 17);
             this.chkTXMeasure.TabIndex = 159;
@@ -46683,7 +46786,7 @@
             // 
             this.chkRX2Measure.AutoSize = true;
             this.chkRX2Measure.Image = null;
-            this.chkRX2Measure.Location = new System.Drawing.Point(500, 10);
+            this.chkRX2Measure.Location = new System.Drawing.Point(13, 46);
             this.chkRX2Measure.Name = "chkRX2Measure";
             this.chkRX2Measure.Size = new System.Drawing.Size(80, 17);
             this.chkRX2Measure.TabIndex = 160;
@@ -46692,17 +46795,61 @@
             this.chkRX2Measure.UseVisualStyleBackColor = true;
             this.chkRX2Measure.CheckedChanged += new System.EventHandler(this.chkRX2Measure_CheckedChanged);
             // 
+            // lblRadaeRxAFGain
+            // 
+            this.lblRadaeRxAFGain.AutoSize = true;
+            this.lblRadaeRxAFGain.Location = new System.Drawing.Point(13, 113);
+            this.lblRadaeRxAFGain.Name = "lblRadaeRxAFGain";
+            this.lblRadaeRxAFGain.TabIndex = 90;
+            this.lblRadaeRxAFGain.Text = "RX1 RADE AF level";
+            // 
+            // udRadaeRxAFGain
+            // 
+            this.udRadaeRxAFGain.Location = new System.Drawing.Point(138, 110);
+            this.udRadaeRxAFGain.Maximum = new decimal(new int[] { 50, 0, 0, 65536 });
+            this.udRadaeRxAFGain.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
+            this.udRadaeRxAFGain.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
+            this.udRadaeRxAFGain.DecimalPlaces = 1;
+            this.udRadaeRxAFGain.Name = "udRadaeRxAFGain";
+            this.udRadaeRxAFGain.Size = new System.Drawing.Size(55, 20);
+            this.udRadaeRxAFGain.TabIndex = 91;
+            this.udRadaeRxAFGain.Value = new decimal(new int[] { 10, 0, 0, 65536 });
+            this.toolTip1.SetToolTip(this.udRadaeRxAFGain, "RADE RX1 decoded-audio output gain (speaker level). Affects RADE volume only, not modem decode. 1.0 = unity.");
+            this.udRadaeRxAFGain.ValueChanged += new System.EventHandler(this.udRadaeRxAFGain_ValueChanged);
+            // 
+            // lblRadaeRxAFGainRX2
+            // 
+            this.lblRadaeRxAFGainRX2.AutoSize = true;
+            this.lblRadaeRxAFGainRX2.Location = new System.Drawing.Point(13, 102);
+            this.lblRadaeRxAFGainRX2.Name = "lblRadaeRxAFGainRX2";
+            this.lblRadaeRxAFGainRX2.TabIndex = 92;
+            this.lblRadaeRxAFGainRX2.Text = "RX2 RADE AF level";
+            // 
+            // udRadaeRxAFGainRX2
+            // 
+            this.udRadaeRxAFGainRX2.Location = new System.Drawing.Point(138, 99);
+            this.udRadaeRxAFGainRX2.Maximum = new decimal(new int[] { 50, 0, 0, 65536 });
+            this.udRadaeRxAFGainRX2.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
+            this.udRadaeRxAFGainRX2.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
+            this.udRadaeRxAFGainRX2.DecimalPlaces = 1;
+            this.udRadaeRxAFGainRX2.Name = "udRadaeRxAFGainRX2";
+            this.udRadaeRxAFGainRX2.Size = new System.Drawing.Size(55, 20);
+            this.udRadaeRxAFGainRX2.TabIndex = 93;
+            this.udRadaeRxAFGainRX2.Value = new decimal(new int[] { 10, 0, 0, 65536 });
+            this.toolTip1.SetToolTip(this.udRadaeRxAFGainRX2, "RADE RX2 decoded-audio output gain (speaker level). Affects RADE volume only, not modem decode. 1.0 = unity.");
+            this.udRadaeRxAFGainRX2.ValueChanged += new System.EventHandler(this.udRadaeRxAFGainRX2_ValueChanged);
+            // 
             // lblRadaeRxLevelRX2
             // 
             this.lblRadaeRxLevelRX2.AutoSize = true;
-            this.lblRadaeRxLevelRX2.Location = new System.Drawing.Point(370, 92);
+            this.lblRadaeRxLevelRX2.Location = new System.Drawing.Point(13, 74);
             this.lblRadaeRxLevelRX2.Name = "lblRadaeRxLevelRX2";
             this.lblRadaeRxLevelRX2.TabIndex = 62;
             this.lblRadaeRxLevelRX2.Text = "RX2 Modem Rx level";
             // 
             // udRadaeRxLevelRX2
             // 
-            this.udRadaeRxLevelRX2.Location = new System.Drawing.Point(495, 89);
+            this.udRadaeRxLevelRX2.Location = new System.Drawing.Point(138, 71);
             this.udRadaeRxLevelRX2.Maximum = new decimal(new int[] { 40, 0, 0, 0 });
             this.udRadaeRxLevelRX2.Minimum = new decimal(new int[] { 100, 0, 0, System.Int32.MinValue });
             this.udRadaeRxLevelRX2.Increment = new decimal(new int[] { 1, 0, 0, 0 });
@@ -76200,6 +76347,10 @@
         private CheckBoxTS chkRADAEReportingRX2;
         private LabelTS    lblRadaeRxLevelRX2;
         private NumericUpDownTS udRadaeRxLevelRX2;
+        private System.Windows.Forms.LabelTS lblRadaeRxAFGain;
+        private System.Windows.Forms.NumericUpDownTS udRadaeRxAFGain;
+        private System.Windows.Forms.LabelTS lblRadaeRxAFGainRX2;
+        private System.Windows.Forms.NumericUpDownTS udRadaeRxAFGainRX2;
         private LabelTS    lblRadaeReporterMsgRX2;
         private TextBoxTS  txtRadaeReporterMsgRX2;
         private LabelTS    lblRadaeMicLevel;
@@ -76227,6 +76378,10 @@
         private LabelTS    lblRadaeReporterGrid;
         private LabelTS    lblRadaeReporterMsg;
         private System.Windows.Forms.GroupBox grpRadaeDiagnostics;
+        private System.Windows.Forms.GroupBox grpRadeReporting;
+        private System.Windows.Forms.GroupBox grpRadeTxAudio;
+        private System.Windows.Forms.GroupBox grpRadeRx1;
+        private System.Windows.Forms.GroupBox grpRadeRx2;
         private System.Windows.Forms.CheckBox chkRadaeBypassEncoder;
         private System.Windows.Forms.CheckBox chkRadaeBypassEncoderCore;
         private System.Windows.Forms.CheckBox chkRadaeBypassRmatch;

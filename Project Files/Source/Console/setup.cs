@@ -2560,6 +2560,7 @@ namespace Thetis
             chkRADAELoopback_CheckedChanged(this, e);
             udRadaeMicLevel_ValueChanged(this, e);
             udRadaeRxLevel_ValueChanged(this, e);
+            udRadaeRxAFGain_ValueChanged(this, e);
             chkRadaeMicRNNoise_CheckedChanged(this, e);
             chkRadaeMicAGC_CheckedChanged(this, e);
             udRadaeMicAGCTarget_ValueChanged(this, e);
@@ -2574,6 +2575,7 @@ namespace Thetis
             chkRADAERX2_CheckedChanged(this, e);
             cmbRX2RADEVersion_SelectedIndexChanged(this, e);
             udRadaeRxLevelRX2_ValueChanged(this, e);
+            udRadaeRxAFGainRX2_ValueChanged(this, e);
             txtRadaeReporterMsgRX2_TextChanged(this, e);
             chkRADAEReportingRX2_CheckedChanged(this, e);
 
@@ -3763,6 +3765,8 @@ namespace Thetis
                 if (DB.ConvertFromDBVal<decimal>(dr["RADE_MicLevel"]) != udRadaeMicLevel.Value) return true;
                 if (DB.ConvertFromDBVal<decimal>(dr["RADE_RxLevel"]) != udRadaeRxLevel.Value) return true;
                 if (DB.ConvertFromDBVal<decimal>(dr["RADE_RxLevelRX2"]) != udRadaeRxLevelRX2.Value) return true;
+                if (DB.ConvertFromDBVal<decimal>(dr["RADE_RxAFGain"]) != udRadaeRxAFGain.Value) return true;
+                if (DB.ConvertFromDBVal<decimal>(dr["RADE_RxAFGainRX2"]) != udRadaeRxAFGainRX2.Value) return true;
                 if (DB.ConvertFromDBVal<bool>(dr["RADE_MicRNNoise"]) != chkRadaeMicRNNoise.Checked) return true;
                 if (DB.ConvertFromDBVal<bool>(dr["RADE_MicAGC"]) != chkRadaeMicAGC.Checked) return true;
                 if (DB.ConvertFromDBVal<int>(dr["RADE_MicAGCTarget"]) != (int)udRadaeMicAGCTarget.Value) return true;
@@ -4179,6 +4183,8 @@ namespace Thetis
             dr["RADE_MicLevel"] = udRadaeMicLevel.Value;
             dr["RADE_RxLevel"] = udRadaeRxLevel.Value;
             dr["RADE_RxLevelRX2"] = udRadaeRxLevelRX2.Value;
+            dr["RADE_RxAFGain"] = udRadaeRxAFGain.Value;
+            dr["RADE_RxAFGainRX2"] = udRadaeRxAFGainRX2.Value;
             dr["RADE_MicRNNoise"] = chkRadaeMicRNNoise.Checked;
             dr["RADE_MicAGC"] = chkRadaeMicAGC.Checked;
             dr["RADE_MicAGCTarget"] = (int)udRadaeMicAGCTarget.Value;
@@ -9946,6 +9952,8 @@ namespace Thetis
             udRadaeMicLevel.Value = Math.Min(Math.Max(DB.ConvertFromDBVal<decimal>(dr["RADE_MicLevel"]), udRadaeMicLevel.Minimum), udRadaeMicLevel.Maximum);
             udRadaeRxLevel.Value = Math.Min(Math.Max(DB.ConvertFromDBVal<decimal>(dr["RADE_RxLevel"]), udRadaeRxLevel.Minimum), udRadaeRxLevel.Maximum);
             udRadaeRxLevelRX2.Value = Math.Min(Math.Max(DB.ConvertFromDBVal<decimal>(dr["RADE_RxLevelRX2"]), udRadaeRxLevelRX2.Minimum), udRadaeRxLevelRX2.Maximum);
+            udRadaeRxAFGain.Value = Math.Min(Math.Max(DB.ConvertFromDBVal<decimal>(dr["RADE_RxAFGain"]), udRadaeRxAFGain.Minimum), udRadaeRxAFGain.Maximum);
+            udRadaeRxAFGainRX2.Value = Math.Min(Math.Max(DB.ConvertFromDBVal<decimal>(dr["RADE_RxAFGainRX2"]), udRadaeRxAFGainRX2.Minimum), udRadaeRxAFGainRX2.Maximum);
             chkRadaeMicRNNoise.Checked = DB.ConvertFromDBVal<bool>(dr["RADE_MicRNNoise"]);
             chkRadaeMicAGC.Checked = DB.ConvertFromDBVal<bool>(dr["RADE_MicAGC"]);
             udRadaeMicAGCTarget.Value = Math.Min(Math.Max(DB.ConvertFromDBVal<int>(dr["RADE_MicAGCTarget"]), udRadaeMicAGCTarget.Minimum), udRadaeMicAGCTarget.Maximum);
@@ -34953,6 +34961,18 @@ namespace Thetis
             double db = (double)udRadaeRxLevelRX2.Value;
             double scale = Math.Pow(10.0, db / 20.0);
             cmaster.SetRadaeRxDialScale(1, scale);
+        }
+
+        // RADE decoded-audio output gain (speaker level). Affects RADE volume only,
+        // not the modem decode. Range 0.0..5.0, default 1.0 (unity).
+        private void udRadaeRxAFGain_ValueChanged(object sender, EventArgs e)
+        {
+            cmaster.SetRadaeRxAFGain(0, (double)udRadaeRxAFGain.Value);
+        }
+
+        private void udRadaeRxAFGainRX2_ValueChanged(object sender, EventArgs e)
+        {
+            cmaster.SetRadaeRxAFGain(1, (double)udRadaeRxAFGainRX2.Value);
         }
 
         // ------------------------------------------------------------

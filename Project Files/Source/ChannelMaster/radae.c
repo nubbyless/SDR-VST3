@@ -1237,11 +1237,12 @@ void xradae_rx(int rx, double* rbuff_io)
     {
         int have = (g_rx_outrate_fifo_n[rx] < outsize) ? g_rx_outrate_fifo_n[rx] : outsize;
         int i;
+        const float af_gain = g_radae_rx_af_gain[rx];
         if (have > 0)
             fifo_pop(g_rx_outrate_fifo[rx], &g_rx_outrate_fifo_n[rx], g_rx_speech_outrate[rx], have);
         for (i = 0; i < have; i++)
         {
-            double s = (double)g_rx_speech_outrate[rx][i];
+            double s = (double)(g_rx_speech_outrate[rx][i] * af_gain);
             rbuff_io[2 * i]     = s;
             rbuff_io[2 * i + 1] = s;
         }
