@@ -56,6 +56,28 @@ jobs:
           $wixTargets = "C:/Program Files (x86)/MSBuild/Microsoft/WiX/v3.x/Wix.targets"
           msbuild "Project Files/Source/Thetis-Installer/Thetis-Installer.wixproj" -p:Configuration=Release -p:Platform=x64 "-p:WixTargetsPath=$wixTargets" -m -nologo
 
+      - name: Verify packaged VstAudioHost.exe
+        shell: pwsh
+        run: |
+          $sourceExe = "Project Files/bin/x64/Release/VstAudioHost.exe"
+          if (-not (Test-Path $sourceExe)) { Write-Error "Fresh VstAudioHost.exe not found at $sourceExe"; exit 1 }
+          $msi = Get-ChildItem "Project Files/bin/Installers/SDR-VST3-v*.msi" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $msi) { Write-Error "MSI not found"; exit 1 }
+          $dark = Get-ChildItem "C:/Program Files (x86)/WiX Toolset v3.*/bin/dark.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $dark) { Write-Error "WiX dark.exe not found"; exit 1 }
+          $extractDir = Join-Path $env:RUNNER_TEMP "msi-verify-vstaudiohost"
+          if (Test-Path $extractDir) { Remove-Item $extractDir -Recurse -Force }
+          New-Item -ItemType Directory -Path $extractDir | Out-Null
+          & $dark.FullName $msi.FullName -x $extractDir | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Error "Failed to extract MSI"; exit 1 }
+          $packagedExe = Get-ChildItem $extractDir -Recurse -File | Where-Object { $_.Name -eq "VstAudioHostEXE" -or $_.Name -eq "VstAudioHost.exe" } | Select-Object -First 1
+          if (-not $packagedExe) { Write-Error "VstAudioHost.exe not found in MSI"; exit 1 }
+          $sourceHash = (Get-FileHash $sourceExe -Algorithm SHA256).Hash
+          $packagedHash = (Get-FileHash $packagedExe.FullName -Algorithm SHA256).Hash
+          Write-Host "Fresh VstAudioHost.exe SHA256: $sourceHash"
+          Write-Host "Packaged VstAudioHost.exe SHA256: $packagedHash"
+          if ($sourceHash -ne $packagedHash) { Write-Error "MSI contains a stale VstAudioHost.exe"; exit 1 }
+
       - name: Check the MSI version
         shell: pwsh
         run: |

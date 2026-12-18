@@ -141,7 +141,7 @@ namespace
 		if (g_deferred_event)
 			return;
 
-		g_deferred_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+		g_deferred_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 		g_deferred_stop_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 		if (!g_deferred_event || !g_deferred_stop_event)
 			return;
