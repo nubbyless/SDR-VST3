@@ -44,6 +44,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/vst/vstspeaker.h"
 #include <Windows.h>
+#include <objbase.h>
+#include <ole2.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -2050,6 +2052,13 @@ namespace
 		MSG message = {};
 		bool running = true;
 
+		HRESULT ole_hr = OleInitialize(nullptr);
+		if (FAILED(ole_hr))
+		{
+			// STA already initialized or incompatible apartment; try plain COM STA.
+			ole_hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+		}
+
 		PeekMessageW(&message, 0, WM_USER, WM_USER, PM_NOREMOVE);
 		InitOnceExecuteOnce(&g_editor_window_class_once, ensure_editor_window_class, 0, 0);
 		SetEvent(runtime->host_ready_event);
@@ -2082,6 +2091,14 @@ namespace
 			// host thread (~30 Hz).  This is the correct thread for
 			// setParamNormalized per VST3 spec.
 			flush_output_param_cache(*runtime);
+		}
+
+		if (SUCCEEDED(ole_hr))
+		{
+			if (ole_hr == S_OK || ole_hr == S_FALSE)
+				OleUninitialize();
+			else
+				CoUninitialize();
 		}
 
 		return 0;
