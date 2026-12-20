@@ -97,6 +97,7 @@ namespace
 		LONG host_status = VST_HOST_STATE_DISABLED;
 		LONG restart_attempted = 0;
 		LONG restart_in_progress = 0;
+		LONG first_editor_open_retry_used = 0;
 		int cached_created = 0;
 		int cached_sample_rate = 0;
 		int cached_max_block_size = 0;
@@ -226,6 +227,22 @@ namespace
 
 		InterlockedExchange(&g_out_of_process_trace_enabled, enabled);
 		return enabled != 0;
+	}
+
+	bool first_editor_open_retry_enabled()
+	{
+		static LONG checked = 0;
+		static LONG enabled = 0;
+		wchar_t value[8] = {};
+
+		if (InterlockedCompareExchange(&checked, 1, 0) == 0)
+		{
+			if (GetEnvironmentVariableW(L"THETIS_VST_FIRST_OPEN_RETRY", value, _countof(value)) > 0 &&
+				_wcsicmp(value, L"1") == 0)
+				InterlockedExchange(&enabled, 1);
+		}
+
+		return InterlockedCompareExchange(&enabled, 0, 0) != 0;
 	}
 
 	void trace_oop(const wchar_t* format, ...)
@@ -1291,16 +1308,18 @@ namespace
 		return response.result == 0;
 	}
 
-	bool host_open_plugin_editor(VstChainKind kind, int index)
+	bool host_open_plugin_editor(VstChainKind kind, int index, bool& transport_failed)
 	{
 		VstHostIpcPacket request = {};
 		VstHostIpcPacket response = {};
 
+		transport_failed = false;
 		request.header.type = VST_HOST_IPC_OPEN_PLUGIN_EDITOR;
 		request.arg0 = index;
 		trace_oop(L"[VST OOP bridge %s] request open editor index=%d\r\n", host_kind_name(kind), index);
 		if (!send_host_request(kind, request, response, kEditorOpenPipeIoTimeoutMs))
 		{
+			transport_failed = true;
 			trace_oop(L"[VST OOP bridge %s] open editor index=%d transport failure\r\n", host_kind_name(kind), index);
 			return false;
 		}
@@ -1740,6 +1759,7 @@ unsigned __stdcall restart_host_thread_proc(void* context)
 		}
 
 		set_host_status(state, VST_HOST_STATE_RUNNING);
+		InterlockedExchange(&state.first_editor_open_retry_used, 0);
 		return true;
 	}
 
@@ -2604,6 +2624,21 @@ void VST_SetStateChangedCallback(VstStateChangedCallback callback)
 	g_state_changed_callback = callback;
 }
 
+	bool wait_for_editor_open_retry(VstChainKind kind)
+	{
+		HostProcessState& state = g_host_processes[kind];
+
+		for (DWORD elapsed = 0; elapsed < 10000; elapsed += 50)
+		{
+			if (InterlockedCompareExchange(&state.restart_in_progress, 0, 0) == 0 &&
+				host_command_available(kind))
+				return true;
+			Sleep(50);
+		}
+
+		return host_command_available(kind);
+	}
+
 int VST_OpenPluginEditorWindow(VstChainKind kind, int index)
 {
 	ensure_initialized();
@@ -2611,8 +2646,19 @@ int VST_OpenPluginEditorWindow(VstChainKind kind, int index)
 	if (!is_valid_kind(kind))
 		return 0;
 
-	if (host_command_available(kind) && host_open_plugin_editor(kind, index))
+	bool transport_failed = false;
+	if (host_command_available(kind) && host_open_plugin_editor(kind, index, transport_failed))
 		return 1;
+
+	if (transport_failed && first_editor_open_retry_enabled() &&
+		InterlockedCompareExchange(&g_host_processes[kind].first_editor_open_retry_used, 1, 0) == 0)
+	{
+		trace_oop(L"[VST OOP bridge %s] retrying first editor open index=%d after host restart\r\n", host_kind_name(kind), index);
+		if (wait_for_editor_open_retry(kind) && host_open_plugin_editor(kind, index, transport_failed))
+			return 1;
+		trace_oop(L"[VST OOP bridge %s] first editor open retry failed index=%d transport=%d\r\n", host_kind_name(kind), index, transport_failed ? 1 : 0);
+	}
+
 	return 0;
 }
 
