@@ -1032,6 +1032,14 @@
 				Checksum="yes"
             />
 		</Component>
+		<Component Guid="*">
+			<File Id="AmssbUserGuideMD"
+				Name="AM-SSB Broadcast Processor User Guide.md"
+				Source="$(var.AmssbPath)USER-GUIDE.md"
+				KeyPath="yes"
+				Checksum="yes"
+            />
+		</Component>
 	</ComponentGroup>
 
 	<!-- fldigi sidecar payload: prebuilt exe + runtime DLLs shipped from the
