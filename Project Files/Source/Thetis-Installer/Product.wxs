@@ -29,6 +29,7 @@
 <?define FilesPath = "..\..\Bin\$(var.Platform)\$(var.Configuration)\" ?>
 <?endif ?>
 <?define LspPath = "..\..\lib\lsp\" ?>
+<?define AmssbPath = "..\..\lib\amssb\" ?>
 <?define FldigiPath = "..\..\..\payload\Fldigi\" ?>
 <?define WsjtXPath = "..\..\..\payload\WsjtX\" ?>
 
@@ -85,6 +86,9 @@
       <ComponentGroupRef Id="FldigiComponents" />
       <ComponentGroupRef Id="WsjtXComponents" />
       <ComponentGroupRef Id="LspComponents" />
+      <?if $(var.Platform) = x64 ?>
+      <ComponentGroupRef Id="AmssbComponents" />
+      <?endif ?>
       <ComponentGroupRef Id="SDRVST3SkinComponents" />
       <ComponentGroupRef Id="HfgcsComponents" />
       <ComponentGroupRef Id="RuntimeAssets" />
@@ -247,6 +251,12 @@
       <?if $(var.Platform) = x64 ?>
       <Directory Id="CommonFiles64Folder">
         <Directory Id="VST3Folder" Name="VST3">
+          <Directory Id="AmssbVst3Folder" Name="AM-SSB Broadcast Processor.vst3">
+            <Directory Id="AmssbContentsFolder" Name="Contents">
+              <Directory Id="AmssbResourcesFolder" Name="Resources" />
+              <Directory Id="AmssbWin64Folder" Name="x86_64-win" />
+            </Directory>
+          </Directory>
         </Directory>
       </Directory>
       <?else ?>
@@ -1092,6 +1102,22 @@
               KeyPath="yes" />
       </Component>
     </ComponentGroup>
+
+    <?if $(var.Platform) = x64 ?>
+    <ComponentGroup Id="AmssbComponents">
+      <Component Id="AmssbModuleInfo" Directory="AmssbResourcesFolder" Guid="*" Permanent="yes">
+        <File Id="AmssbModuleInfoFile"
+              Source="$(var.AmssbPath)AM-SSB Broadcast Processor.vst3\Contents\Resources\moduleinfo.json"
+              KeyPath="yes" />
+      </Component>
+      <Component Id="AmssbVst3Binary" Directory="AmssbWin64Folder" Guid="*" Permanent="yes">
+        <File Id="AmssbVst3BinaryFile"
+              Source="$(var.AmssbPath)AM-SSB Broadcast Processor.vst3\Contents\x86_64-win\AM-SSB Broadcast Processor.vst3"
+              KeyPath="yes"
+              Checksum="yes" />
+      </Component>
+    </ComponentGroup>
+    <?endif ?>
 
     <Binary Id="InstallSkins" SourceFile="OpenHPSDR_Skins.exe" />
     <CustomAction Id="InstallSkins_CA" BinaryKey="InstallSkins"

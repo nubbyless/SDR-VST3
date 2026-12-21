@@ -2230,5 +2230,17 @@
         "HasAudioOutput":  true,
         "Available":  true,
         "Status":  "Available"
+    },
+    {
+        "Path":  "{PROGRAMFILES}\\Common Files\\VST3\\AM-SSB Broadcast Processor.vst3",
+        "Name":  "AM-SSB Broadcast Processor",
+        "Vendor":  "W4YNY",
+        "Version":  "1.0.0",
+        "Subcategories":  "Fx",
+        "ClassId":  "ABCDEF019182FAEB5734796E41736270",
+        "HasAudioInput":  true,
+        "HasAudioOutput":  true,
+        "Available":  true,
+        "Status":  "Available"
     }
 ]

@@ -328,6 +328,8 @@ namespace Thetis
         private const string ScanLogFileName = "vst_scan_log.txt";
         private const string DefaultCatalogResourceName = "Thetis.Resources.DefaultVstCatalogPlugins.json";
         private const string DefaultCatalogProgramFilesToken = "{PROGRAMFILES}";
+        private const string AmssbCatalogClassId = "ABCDEF019182FAEB5734796E41736270";
+        private const string AmssbCatalogPluginPath = DefaultCatalogProgramFilesToken + "\\Common Files\\VST3\\AM-SSB Broadcast Processor.vst3";
         private const int DeferredStateSaveDelayMs = 750;
         private const int StructuralStateSaveDelayMs = 1000;
         private const int RetryStateSaveDelayMs = 750;
@@ -1001,6 +1003,38 @@ namespace Thetis
                 Trace.WriteLine("VST default catalog resource load failed. " + ex.Message);
                 return null;
             }
+        }
+
+        public static void EnsureAmssbCatalogEntry()
+        {
+            VstPluginCatalogFile catalog = LoadPluginCatalog();
+            string pluginPath = AmssbCatalogPluginPath.Replace(DefaultCatalogProgramFilesToken, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+            string normalizedPath = NormalizePluginPath(pluginPath);
+
+            foreach (VstCatalogPlugin plugin in catalog.Plugins)
+            {
+                if (plugin == null)
+                    continue;
+                if (string.Equals(plugin.ClassId, AmssbCatalogClassId, StringComparison.OrdinalIgnoreCase))
+                    return;
+                if (string.Equals(NormalizePluginPath(plugin.Path), normalizedPath, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+
+            catalog.Plugins.Add(new VstCatalogPlugin
+            {
+                Path = pluginPath,
+                Name = "AM-SSB Broadcast Processor",
+                Vendor = "W4YNY",
+                Version = "1.0.0",
+                Subcategories = "Fx",
+                ClassId = AmssbCatalogClassId,
+                HasAudioInput = true,
+                HasAudioOutput = true,
+                Available = true,
+                Status = "Available"
+            });
+            SavePluginCatalog(catalog);
         }
 
         public static void SavePluginCatalog(VstPluginCatalogFile catalog)

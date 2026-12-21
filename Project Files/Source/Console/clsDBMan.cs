@@ -501,6 +501,15 @@ namespace Thetis
             {
                 DBWritten(); // update json to reflect the merged info, like model etc
 
+                try
+                {
+                    VstHost.EnsureAmssbCatalogEntry();
+                }
+                catch (Exception ex)
+                {
+                    Trace.WriteLine("VST catalog update failed. " + ex);
+                }
+
                 // not sure we want to do this
                 //// then delete the orginal
                 //RemoveDB(guid_original, true);
