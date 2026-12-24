@@ -24,7 +24,7 @@
     <ClInclude Include="iobuffs.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="fftw3.h">
+    <ClInclude Include="win\fftw3.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="main.h">
@@ -78,6 +78,9 @@
     <ClInclude Include="anr.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="anull.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="cblock.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -91,6 +94,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="fmsq.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="functions.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="amsq.h">
@@ -198,9 +204,6 @@
     <ClInclude Include="icfir.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="syncbuffs.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="dexp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -213,7 +216,7 @@
     <ClInclude Include="resource1.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="impulse_cache.h">
+    <ClInclude Include="wdsp_platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="zetaHat.h">
@@ -320,6 +323,9 @@
     <ClCompile Include="anr.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="anull.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="anf.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -336,6 +342,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="fmsq.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="functions.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="amsq.c">
@@ -452,9 +461,6 @@
     <ClCompile Include="icfir.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="syncbuffs.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="dexp.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -462,9 +468,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ssql.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="impulse_cache.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="zetaHat.c">

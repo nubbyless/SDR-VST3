@@ -58,6 +58,8 @@
     <MajorUpgrade Schedule="afterInstallValidate" 
                   DowngradeErrorMessage="!(loc.NewerInstalled)"
                   AllowSameVersionUpgrades="yes" />
+
+    <Property Id="REINSTALLMODE" Value="amus" />
     
     <MediaTemplate EmbedCab="yes" />
 

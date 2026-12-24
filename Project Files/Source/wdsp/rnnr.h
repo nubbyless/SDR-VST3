@@ -51,8 +51,6 @@ It uses a non modified version of rmnoise and implements a ringbuffer to handle 
 
 #include "rnnoise.h"
 
-#define FRAME_SIZE
-
 typedef struct _rnnr_ring_buffer {
     float* buf;
     int capacity;

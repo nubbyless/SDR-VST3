@@ -147,9 +147,9 @@ void SetRXASBNRRun (int channel, int run)
 	SBNR a = rxa[channel].sbnr.p;
 	if (a->run != run)
 	{
-		RXAbp1Check (channel, rxa[channel].amd.p->run, rxa[channel].snba.p->run, 
-                             rxa[channel].emnr.p->run, getRun_nnrbypass (rxa[channel].nnrbypass.p),
-                             rxa[channel].anf.p->run, rxa[channel].anr.p->run);
+		RXAbp1Check (channel, getRun_amd (rxa[channel].amd.p), getRun_snba (rxa[channel].snba.p),
+                             getRun_emnr (rxa[channel].emnr.p), getRun_nnrbypass (rxa[channel].nnrbypass.p),
+                             getRun_anf (rxa[channel].anf.p), getRun_anr (rxa[channel].anr.p));
 		EnterCriticalSection (&ch[channel].csDSP);
 		a->run = run;
 		RXAbp1Set (channel);
@@ -245,6 +245,6 @@ void SetRXASBNRPosition(int channel, int position)
 {
     EnterCriticalSection(&ch[channel].csDSP);
     rxa[channel].sbnr.p->position = position;
-    rxa[channel].bp1.p->position = position;
+    RXAbp1Set (channel);
     LeaveCriticalSection(&ch[channel].csDSP);
 }

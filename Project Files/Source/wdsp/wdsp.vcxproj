@@ -126,6 +126,7 @@ popd</Command>
     <ClInclude Include="analyzer.h" />
     <ClInclude Include="anf.h" />
     <ClInclude Include="anr.h" />
+    <ClInclude Include="anull.h" />
     <ClInclude Include="apfshadow.h" />
     <ClInclude Include="bandpass.h" />
     <ClInclude Include="calcc.h" />
@@ -148,17 +149,16 @@ popd</Command>
     <ClInclude Include="comm.h" />
     <ClInclude Include="fcurve.h" />
     <ClInclude Include="FDnoiseIQ.h" />
-    <ClInclude Include="fftw3.h" />
     <ClInclude Include="fir.h" />
     <ClInclude Include="firmin.h" />
     <ClInclude Include="fmd.h" />
     <ClInclude Include="fmmod.h" />
+    <ClInclude Include="functions.h" />
     <ClInclude Include="gain.h" />
     <ClInclude Include="gaussian.h" />
     <ClInclude Include="gen.h" />
     <ClInclude Include="icfir.h" />
     <ClInclude Include="iir.h" />
-    <ClInclude Include="impulse_cache.h" />
     <ClInclude Include="iobuffs.h" />
     <ClInclude Include="iqc.h" />
     <ClInclude Include="lmath.h" />
@@ -194,7 +194,6 @@ popd</Command>
     <ClInclude Include="slew.h" />
     <ClInclude Include="snb.h" />
     <ClInclude Include="ssql.h" />
-    <ClInclude Include="syncbuffs.h" />
     <ClInclude Include="TXA.h" />
     <ClInclude Include="utilities.h" />
     <ClInclude Include="varsamp.h" />
@@ -202,6 +201,8 @@ popd</Command>
     <ClInclude Include="wcpAGC.h" />
     <ClInclude Include="wdsp.h" />
     <ClInclude Include="wdsp_align.h" />
+    <ClInclude Include="wdsp_platform.h" />
+    <ClInclude Include="win\fftw3.h" />
     <ClInclude Include="zetaHat.h" />
   </ItemGroup>
   <ItemGroup>
@@ -211,6 +212,7 @@ popd</Command>
     <ClCompile Include="analyzer.c" />
     <ClCompile Include="anf.c" />
     <ClCompile Include="anr.c" />
+    <ClCompile Include="anull.c" />
     <ClCompile Include="apfshadow.c" />
     <ClCompile Include="bandpass.c" />
     <ClCompile Include="calcc.c" />
@@ -239,7 +241,6 @@ popd</Command>
     <ClCompile Include="gen.c" />
     <ClCompile Include="icfir.c" />
     <ClCompile Include="iir.c" />
-    <ClCompile Include="impulse_cache.c" />
     <ClCompile Include="iqc.c" />
     <ClCompile Include="lmath.c" />
     <ClCompile Include="matchedCW.c" />
@@ -276,11 +277,11 @@ popd</Command>
     <ClCompile Include="shift.c" />
     <ClCompile Include="siphon.c" />
     <ClCompile Include="fmsq.c" />
+    <ClCompile Include="functions.c" />
     <ClCompile Include="slew.c" />
     <ClCompile Include="snb.c" />
     <ClCompile Include="snoop.c" />
     <ClCompile Include="ssql.c" />
-    <ClCompile Include="syncbuffs.c" />
     <ClCompile Include="TXA.c" />
     <ClCompile Include="utilities.c" />
     <ClCompile Include="varsamp.c" />
