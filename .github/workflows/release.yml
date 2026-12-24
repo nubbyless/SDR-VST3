@@ -56,7 +56,7 @@ jobs:
           $wixTargets = "C:/Program Files (x86)/MSBuild/Microsoft/WiX/v3.x/Wix.targets"
           msbuild "Project Files/Source/Thetis-Installer/Thetis-Installer.wixproj" -p:Configuration=Release -p:Platform=x64 "-p:WixTargetsPath=$wixTargets" -m -nologo
 
-      - name: Verify packaged VstAudioHost.exe
+      - name: Verify packaged VstAudioHost.exe and wdsp.dll
         shell: pwsh
         run: |
           $sourceExe = "Project Files/bin/x64/Release/VstAudioHost.exe"
@@ -77,6 +77,17 @@ jobs:
           Write-Host "Fresh VstAudioHost.exe SHA256: $sourceHash"
           Write-Host "Packaged VstAudioHost.exe SHA256: $packagedHash"
           if ($sourceHash -ne $packagedHash) { Write-Error "MSI contains a stale VstAudioHost.exe"; exit 1 }
+          $sourceDll = "Project Files/bin/x64/Release/wdsp.dll"
+          if (-not (Test-Path $sourceDll)) { Write-Error "Fresh wdsp.dll not found at $sourceDll"; exit 1 }
+          $sourceDllVersion = (Get-Item $sourceDll).VersionInfo.FileVersion
+          if ($sourceDllVersion -ne "2.2.0.0") { Write-Error "Expected wdsp.dll version 2.2.0.0, got $sourceDllVersion"; exit 1 }
+          $packagedDll = Get-ChildItem $extractDir -Recurse -File | Where-Object { $_.Name -eq "wdspDLL" -or $_.Name -eq "wdsp.dll" } | Select-Object -First 1
+          if (-not $packagedDll) { Write-Error "wdsp.dll not found in MSI"; exit 1 }
+          $sourceDllHash = (Get-FileHash $sourceDll -Algorithm SHA256).Hash
+          $packagedDllHash = (Get-FileHash $packagedDll.FullName -Algorithm SHA256).Hash
+          Write-Host "Fresh wdsp.dll SHA256: $sourceDllHash (version $sourceDllVersion)"
+          Write-Host "Packaged wdsp.dll SHA256: $packagedDllHash"
+          if ($sourceDllHash -ne $packagedDllHash) { Write-Error "MSI contains a stale wdsp.dll"; exit 1 }
 
       - name: Check the MSI version
         shell: pwsh
@@ -95,6 +106,12 @@ jobs:
           $v = $rec.GetType().InvokeMember("StringData","GetProperty",$null,$rec,1)
           Write-Host "MSI ProductVersion: $v"
           if ($v -like "0.0.0.0*") { Write-Error "The MSI ProductVersion is 0.0.0.0 - the build lost the version resource"; exit 1 }
+          $view = $db.GetType().InvokeMember("OpenView","InvokeMethod",$null,$db,@("SELECT Value FROM Property WHERE Property='REINSTALLMODE'"))
+          $view.GetType().InvokeMember("Execute","InvokeMethod",$null,$view,$null) | Out-Null
+          $rec = $view.GetType().InvokeMember("Fetch","InvokeMethod",$null,$view,$null)
+          $reinstallMode = $rec.GetType().InvokeMember("StringData","GetProperty",$null,$rec,1)
+          Write-Host "MSI REINSTALLMODE: $reinstallMode"
+          if ($reinstallMode -ne "amus") { Write-Error "MSI REINSTALLMODE is $reinstallMode - expected amus so wdsp.dll 2.2.0.0 replaces the older 2.11.0.0"; exit 1 }
 
       - name: Find installer artifact
         id: msi
