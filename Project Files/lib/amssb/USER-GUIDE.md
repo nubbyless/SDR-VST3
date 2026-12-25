@@ -23,13 +23,15 @@ Audio flows through the plugin in this order:
 6. **7-Band Parametric EQ with independent High-Pass and Low-Pass filters**
 7. **4-Band Multiband Compressor**
 8. **Presence Trim**
-9. **NRSC Pre-Emphasis**
-10. **Bandwidth Low-Pass Filter / High Cut**
-11. **Main Lookahead Limiter**
-12. **Soft Clipper**
-13. **Output Gain**
-14. **Final Peak Limiter**
-15. **Output Meters**
+9. **De-Esser**
+10. **Aural Exciter + Big Bottom**
+11. **NRSC Pre-Emphasis**
+12. **Bandwidth Low-Pass Filter / High Cut**
+13. **Main Lookahead Limiter**
+14. **Soft Clipper**
+15. **Output Gain**
+16. **Final Peak Limiter**
+17. **Output Meters**
 
 ### What each stage does
 
@@ -57,22 +59,32 @@ Compresses four frequency regions independently. This is useful for controlling 
 #### 8. Presence Trim
 A narrow peaking filter after the compressor. Use it for final vocal intelligibility shaping without going back into the main EQ.
 
-#### 9. NRSC Pre-Emphasis
+#### 9. De-Esser
+Split-band sibilance control after the presence trim. Splits the signal at **Split Freq**, detects high-band level, and reduces only the high band when it exceeds **Thresh** using **Ratio**, **Attack**, and **Release**. The **GR** readout shows current gain reduction. Controls are in the De-Esser box on the right side of the Peak Limiter / Output tab.
+
+#### 10. Aural Exciter + Big Bottom
+Two independent Aphex-style enhancers, both off by default, in the **Aural Exciter + Big Bottom** box on the **FX** tab.
+
+**Aural Exciter** leaves the dry path untouched and adds a small amount of harmonically enriched signal from a tunable high-pass sidechain. **Tune** sets the sidechain corner frequency, **Drive** sets sidechain boost, **Harmonics** sets saturation amount, **Timbre** blends even and odd harmonics, **Mix** sets the amount added back, and **Density High** emphasizes low-level harmonic detail. The dB readout shows the added harmonic level.
+
+**Big Bottom** leaves the dry path untouched and adds dynamically compressed low frequencies from a tunable low-pass sidechain to increase perceived bass without large peak increases. **Tune** sets the bass corner frequency, **Drive** sets sidechain boost, **Mix** sets the amount added back, **AutoTrace** adapts the compression threshold to program level, and **Phase** changes the phase relationship of the added low band. The **GR** readout shows low-band gain reduction.
+
+#### 11. NRSC Pre-Emphasis
 When enabled, applies 75 microsecond pre-emphasis. Use this only when the transmitting chain expects pre-emphasized audio.
 
-#### 10. Bandwidth Low-Pass Filter / High Cut
+#### 12. Bandwidth Low-Pass Filter / High Cut
 Limits the upper bandwidth of the signal. This is controlled directly by the **High Cut** slider and by the selected bandwidth mode preset. In **Custom**, High Cut remains fully manual up to 20 kHz.
 
-#### 11. Main Lookahead Limiter
+#### 13. Main Lookahead Limiter
 This is the primary peak limiter. It watches ahead in time and reduces gain before peaks reach the ceiling. It has lookahead, attack, release, and ceiling controls, and reports gain reduction on the **Main Limiter Gain Reduction** meter.
 
-#### 12. Soft Clipper
+#### 14. Soft Clipper
 Softly rounds peaks near the ceiling. This is gentler than hard clipping and can reduce the harshness of sudden transients.
 
-#### 13. Output Gain
+#### 15. Output Gain
 A final level trim after the main limiter and soft clipper. Raising this after limiting can push the signal into the final peak limiter, so watch the **Peak Clamp** meter.
 
-#### 14. Final Peak Limiter
+#### 16. Final Peak Limiter
 This is a last-resort safety clamp, not the main limiter.
 
 - In **SSB** and **Custom**, it clamps both positive and negative peaks symmetrically at the ceiling.
@@ -80,7 +92,7 @@ This is a last-resort safety clamp, not the main limiter.
 
 If this stage is working often, reduce Output Gain or Input Gain, or lower the threshold/level earlier in the chain.
 
-#### 15. Output Meters
+#### 17. Output Meters
 The **Metering** group shows the full combined signal path. The individual top-row groups also show local meters for their own stage.
 
 ---
@@ -125,9 +137,9 @@ Selecting an SSB or AM preset immediately updates the visible Low Cut and High C
 
 ### Reverb presets
 
-In the **Reverb** tab:
+In the **FX** tab:
 
-- **Small Plate**, **Medium Plate**, and **Bright Plate** are built-in presets.
+- The **Preset** drop-down lists the built-in **Small Plate**, **Medium Plate**, and **Bright Plate** presets plus any saved custom presets.
 - Selecting a plate preset changes the Mix, Size, Damping, and Width sliders automatically.
 - **Save Custom** prompts for a name and stores the current slider settings as a custom preset.
 - **Delete Custom** removes the selected custom preset.
@@ -135,6 +147,21 @@ In the **Reverb** tab:
 Custom reverb presets are stored in:
 
 `Documents\AM-SSB-Broadcast-Processor\reverb-presets.xml`
+
+### FX enhancer presets
+
+In the **FX** tab's **Aural Exciter + Big Bottom** box:
+
+- The **Preset** drop-down lists **Default (Off)** plus any saved custom presets, each storing all Aural Exciter and Big Bottom controls together.
+- **Save Custom** prompts for a name and saves the current settings for both effects.
+- **Delete Custom** removes the selected custom preset.
+- **Default (Off)** resets both effects to their defaults.
+
+Custom enhancer presets are stored in:
+
+`Documents\AM-SSB-Broadcast-Processor\enhancer-presets.xml`
+
+Custom presets are shared across all transmit profiles so any profile can pick them; the selected preset name and FX settings are saved per transmit profile in ThetisVST's `vst_chains_tx_<profile>.json`.
 
 ### Full plugin presets
 
@@ -245,8 +272,15 @@ Typical use: use gentle ratios for speech, then increase ratio only on bands tha
 - **Presence Q**: Width of the presence trim.
 - **Soft Clip Knee**: How gradually soft clipping begins.
 - **Output Gain**: Final level trim after the main limiter and soft clipper.
+- **De-Esser** (right box):
+  - On: Enables or bypasses split-band sibilance reduction.
+  - Split Freq: Crossover frequency between the untouched low band and the reduced high band.
+  - Thresh: High-band level where reduction begins.
+  - Ratio: Strength of high-band reduction.
+  - Attack / Release: How quickly reduction is applied and recovered.
+  - GR: Gain reduction applied to the high band.
 
-Use this tab mainly for final tone and peak shaping. If **Peak Clamp** lights often, reduce Output Gain or Input Gain.
+Use this tab mainly for final tone and peak shaping. Engage the De-Esser if "ess" and "sh" sounds remain harsh after EQ and compression. If **Peak Clamp** lights often, reduce Output Gain or Input Gain.
 
 ### AM Controls tab
 
@@ -256,19 +290,40 @@ Use this tab mainly for final tone and peak shaping. If **Peak Clamp** lights of
 
 All three AM bandwidth presets (3k / 6k RF, 5k / 10k RF, and 6k / 12k RF) select AM mode, so these asymmetric final limits and the AM modulation meter are active. The AM reference is 80% of the main ceiling; the default 125% positive limit can reach the main ceiling while the 100% negative limit stays 20% below it. SSB and Custom presets use symmetric final peak limiting. Use this tab for AM-specific final peak shaping.
 
-### Reverb tab
+### FX tab
+
+**Reverb box**
 
 - **Enable reverb**: Turns reverb on or off.
-- **Plate**: Selects Small Plate, Medium Plate, or Bright Plate.
+- **Preset**: Selects Small Plate, Medium Plate, Bright Plate, or any saved custom preset.
 - **Mix**: Wet/depth amount.
 - **Size**: Reverb tail length and space.
 - **Damping**: High-frequency absorption; more damping is darker.
 - **Width**: Stereo spread of the reverb tail.
-- **Preset**: Built-in or saved custom preset selector.
 - **Save Custom**: Prompts for a name and saves the current reverb settings.
 - **Delete Custom**: Deletes the selected custom reverb preset.
 
 Use low Mix values for broadcast voice. Reverb should add space without reducing intelligibility.
+
+**Aural Exciter + Big Bottom box**
+
+- **Preset**: Selects **Default (Off)** or a saved custom preset storing both effects together.
+- **Save Custom / Delete Custom**: Saves or deletes a custom enhancer preset.
+- **Aural Exciter** enable toggle (EX): Turns the harmonic exciter on or off.
+- **Tune**: Sidechain high-pass corner frequency (700 Hz to 7 kHz).
+- **Drive**: Sidechain boost (0 to 18 dB).
+- **Harmonics**: Saturation amount for generated harmonics.
+- **Timbre**: Blends even and odd harmonics.
+- **Mix**: Amount of harmonic signal added back.
+- **Density High**: Emphasizes low-level harmonic detail.
+- **Big Bottom** enable toggle (BB): Turns the bass enhancer on or off.
+- **Tune**: Sidechain low-pass corner frequency (40 to 400 Hz).
+- **Drive**: Sidechain boost (0 to 12 dB).
+- **Mix**: Amount of compressed low band added back.
+- **AutoTrace**: Adapts the compression threshold to program level.
+- **Phase**: Changes the phase relationship of the added low band.
+
+Both effects are off by default. Use modest Mix settings to add presence and bass weight without hurting intelligibility or raising peak levels.
 
 ---
 
@@ -282,11 +337,12 @@ Use low Mix values for broadcast voice. Reverb should add space without reducing
 6. Shape tone with the **EQ** tab, including its independent High Pass and Low Pass filters.
 7. Control problem frequency ranges with the **Compressor** tab.
 8. Add small **Presence Trim** if speech needs more clarity.
-9. Enable **NRSC Pre-emphasis** only if the transmitter chain expects it.
-10. Add mild **Reverb** if needed.
-11. Set the **Main Ceiling** and verify occasional, not constant, **Main Limiter Gain Reduction**.
-12. Set **Output Gain** last.
-13. Confirm that **Peak Clamp** is not lighting during normal program material.
+9. On the **FX** tab, add mild **Aural Exciter** and/or **Big Bottom** if desired.
+10. Enable **NRSC Pre-emphasis** only if the transmitter chain expects it.
+11. Add mild **Reverb** if needed.
+12. Set the **Main Ceiling** and verify occasional, not constant, **Main Limiter Gain Reduction**.
+13. Set **Output Gain** last.
+14. Confirm that **Peak Clamp** is not lighting during normal program material.
 
 ---
 
