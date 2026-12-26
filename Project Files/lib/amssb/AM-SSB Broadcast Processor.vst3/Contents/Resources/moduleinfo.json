@@ -1,6 +1,6 @@
 {
   "Name": "AM-SSB Broadcast Processor",
-  "Version": "1.4.0",
+  "Version": "1.4.1",
   "Factory Info": {
     "Vendor": "W4YNY",
     "URL": "",
@@ -17,7 +17,7 @@
       "Category": "Audio Module Class",
       "Name": "AM-SSB Broadcast Processor",
       "Vendor": "W4YNY",
-      "Version": "1.4.0",
+      "Version": "1.4.1",
       "SDKVersion": "VST 3.7.12",
       "Sub Categories": [
         "Fx",
@@ -32,7 +32,7 @@
       "Category": "Component Controller Class",
       "Name": "AM-SSB Broadcast Processor",
       "Vendor": "W4YNY",
-      "Version": "1.4.0",
+      "Version": "1.4.1",
       "SDKVersion": "VST 3.7.12",
       "Sub Categories": [
         "Fx",
@@ -47,7 +47,7 @@
       "Category": "Plugin Compatibility Class",
       "Name": "AM-SSB Broadcast Processor",
       "Vendor": "W4YNY",
-      "Version": "1.4.0",
+      "Version": "1.4.1",
       "SDKVersion": "VST 3.7.12",
       "Class Flags": 0,
       "Cardinality": 2147483647,

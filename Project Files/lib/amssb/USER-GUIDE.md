@@ -65,7 +65,7 @@ Split-band sibilance control after the presence trim. Splits the signal at **Spl
 #### 10. Aural Exciter + Big Bottom
 Two independent Aphex-style enhancers, both off by default, in the **Aural Exciter + Big Bottom** box on the **FX** tab.
 
-**Aural Exciter** leaves the dry path untouched and adds a small amount of harmonically enriched signal from a tunable high-pass sidechain. **Tune** sets the sidechain corner frequency, **Drive** sets sidechain boost, **Harmonics** sets saturation amount, **Timbre** blends even and odd harmonics, **Mix** sets the amount added back, and **Density High** emphasizes low-level harmonic detail. The dB readout shows the added harmonic level.
+**Aural Exciter** leaves the dry path untouched and adds a small amount of harmonically enriched signal from a tunable high-pass sidechain. **Tune** sets the sidechain corner frequency, **Drive** sets sidechain boost, **Harmonics** sets saturation amount, **Timbre** blends even and odd harmonics, **Null Fill** compensates for the presence dip near Tune, **Peaking** accents the Tune edge and boosts sidechain level, **Mix** sets the amount added back, and **Density High** emphasizes low-level harmonic detail. The dB readout shows the added harmonic level.
 
 **Big Bottom** leaves the dry path untouched and adds dynamically compressed low frequencies from a tunable low-pass sidechain to increase perceived bass without large peak increases. **Tune** sets the bass corner frequency, **Drive** sets sidechain boost, **Mix** sets the amount added back, **AutoTrace** adapts the compression threshold to program level, and **Phase** changes the phase relationship of the added low band. The **GR** readout shows low-band gain reduction.
 
@@ -311,14 +311,16 @@ Use low Mix values for broadcast voice. Reverb should add space without reducing
 - **Save Custom / Delete Custom**: Saves or deletes a custom enhancer preset.
 - **Aural Exciter** enable toggle (EX): Turns the harmonic exciter on or off.
 - **Tune**: Sidechain high-pass corner frequency (700 Hz to 7 kHz).
-- **Drive**: Sidechain boost (0 to 18 dB).
+- **Drive**: Sidechain boost (0 to 100%, mapping to 0 to 18 dB internally).
 - **Harmonics**: Saturation amount for generated harmonics.
-- **Timbre**: Blends even and odd harmonics.
+- **Timbre**: Blends even and odd harmonics (0% even, 100% odd; default 50%).
+- **Null Fill**: Fills the presence dip near Tune (0% deepest dip, 100% filled/boosted; default 50%).
+- **Peaking**: Accents the Tune edge and adds up to +6 dB of sidechain boost (default 25%).
 - **Mix**: Amount of harmonic signal added back.
 - **Density High**: Emphasizes low-level harmonic detail.
 - **Big Bottom** enable toggle (BB): Turns the bass enhancer on or off.
 - **Tune**: Sidechain low-pass corner frequency (40 to 400 Hz).
-- **Drive**: Sidechain boost (0 to 12 dB).
+- **Drive**: Sidechain boost (0 to 100%, mapping to 0 to 12 dB internally).
 - **Mix**: Amount of compressed low band added back.
 - **AutoTrace**: Adapts the compression threshold to program level.
 - **Phase**: Changes the phase relationship of the added low band.
