@@ -28520,8 +28520,12 @@ namespace Thetis
         private const string c_UpdateCheckRedirectUrl = "https://github.com/nubbyless/SDR-VST3/releases/latest";
         private const string c_UpdateCheckClickUrl = "https://www.sdr-vst3.com/index.html#download";
         private const string c_UpdateCheckCacheFile = "update_check.json";
+        private const string c_AmssbUpdateCheckApiUrl = "https://api.github.com/repos/nubbyless/am-ssb-broadcast-processor/releases/latest";
+        private const string c_AmssbUpdateCheckRedirectUrl = "https://github.com/nubbyless/am-ssb-broadcast-processor/releases/latest";
+        private const string c_AmssbUpdateCheckCacheFile = "amssb_update_check.json";
         private static readonly TimeSpan c_UpdateCheckInterval = TimeSpan.FromHours(6);
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel_Update;
+        private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel_AmssbUpdate;
 
         private void initUpdateCheck()
         {
@@ -28547,7 +28551,29 @@ namespace Thetis
             int insertAt = statusStripMain.Items.IndexOf(toolStripStatusLabel_GPU);
             statusStripMain.Items.Insert(insertAt < 0 ? statusStripMain.Items.Count : insertAt + 1, toolStripStatusLabel_Update);
 
+            toolStripStatusLabel_AmssbUpdate = new System.Windows.Forms.ToolStripStatusLabel();
+            toolStripStatusLabel_AmssbUpdate.Name = "toolStripStatusLabel_AmssbUpdate";
+            toolStripStatusLabel_AmssbUpdate.AutoSize = true;
+            toolStripStatusLabel_AmssbUpdate.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            toolStripStatusLabel_AmssbUpdate.Margin = new System.Windows.Forms.Padding(18, 0, 0, 0);
+            toolStripStatusLabel_AmssbUpdate.ForeColor = System.Drawing.Color.LimeGreen;
+            toolStripStatusLabel_AmssbUpdate.Text = "";
+            toolStripStatusLabel_AmssbUpdate.Visible = false;
+            toolStripStatusLabel_AmssbUpdate.Click += (s, e) =>
+            {
+                try
+                {
+                    string url = toolStripStatusLabel_AmssbUpdate.Tag as string;
+                    if (!string.IsNullOrEmpty(url))
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                }
+                catch { }
+            };
+            int amssbInsertAt = statusStripMain.Items.IndexOf(toolStripStatusLabel_Update);
+            statusStripMain.Items.Insert(amssbInsertAt < 0 ? statusStripMain.Items.Count : amssbInsertAt + 1, toolStripStatusLabel_AmssbUpdate);
+
             checkForUpdateAsync();
+            checkAmssbUpdateAsync();
         }
 
         private async void checkForUpdateAsync()
@@ -28597,6 +28623,87 @@ namespace Thetis
             }
         }
 
+        private async void checkAmssbUpdateAsync()
+        {
+            try
+            {
+                UpdateCheckCache cached = LoadUpdateCheckCache(AppDataPath, c_AmssbUpdateCheckCacheFile);
+                if (cached != null && !cached.IsStale(c_UpdateCheckInterval))
+                {
+                    ApplyAmssbUpdateCheckResult(cached.TagName);
+                    return;
+                }
+
+                await Task.Delay(5000).ConfigureAwait(true);
+
+                ReleaseQueryResult result = await QueryLatestReleaseViaRedirectAsync(c_AmssbUpdateCheckRedirectUrl).ConfigureAwait(true);
+                if (!result.Success)
+                {
+                    result = await QueryLatestReleaseViaApiAsync(c_AmssbUpdateCheckApiUrl).ConfigureAwait(true);
+                    if (!result.Success)
+                    {
+                        if (cached != null && !string.IsNullOrEmpty(cached.TagName))
+                            ApplyAmssbUpdateCheckResult(cached.TagName);
+                        return;
+                    }
+                }
+
+                if (IsDisposed || Disposing || string.IsNullOrEmpty(result.TagName)) return;
+
+                SaveUpdateCheckCache(AppDataPath, new UpdateCheckCache
+                {
+                    TagName = result.TagName,
+                    HtmlUrl = result.HtmlUrl,
+                    CheckedUtc = DateTime.UtcNow.ToString("o")
+                }, c_AmssbUpdateCheckCacheFile);
+
+                ApplyAmssbUpdateCheckResult(result.TagName);
+            }
+            catch
+            {
+            }
+        }
+
+        private static string GetInstalledAmssbVersion()
+        {
+            try
+            {
+                string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Common Files", "VST3", "AM-SSB Broadcast Processor.vst3", "Contents", "Resources", "moduleinfo.json");
+                if (!File.Exists(path)) return string.Empty;
+                Newtonsoft.Json.Linq.JObject o = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path));
+                return (string)o["Version"] ?? string.Empty;
+            }
+            catch (Exception)
+            {
+                return string.Empty;
+            }
+        }
+
+        private void ApplyAmssbUpdateCheckResult(string tag)
+        {
+            if (IsDisposed || Disposing || string.IsNullOrEmpty(tag)) return;
+            if (toolStripStatusLabel_AmssbUpdate == null) return;
+
+            Version latest = ParseLooseVersion(tag);
+            Version current = ParseLooseVersion(GetInstalledAmssbVersion());
+            if (latest == null) return;
+
+            string downloadUrl = "https://github.com/nubbyless/am-ssb-broadcast-processor/releases/download/" + tag + "/am-ssb-broadcast-processor-" + tag + "-windows.msi";
+            if (current == null || latest > current)
+            {
+                toolStripStatusLabel_AmssbUpdate.Text = "Plugin update available : " + tag;
+                toolStripStatusLabel_AmssbUpdate.ForeColor = System.Drawing.Color.Red;
+            }
+            else
+            {
+                toolStripStatusLabel_AmssbUpdate.Text = "Plugin up to date : " + tag;
+                toolStripStatusLabel_AmssbUpdate.ForeColor = System.Drawing.Color.LimeGreen;
+            }
+            toolStripStatusLabel_AmssbUpdate.ToolTipText = "Click to download " + downloadUrl;
+            toolStripStatusLabel_AmssbUpdate.Tag = downloadUrl;
+            toolStripStatusLabel_AmssbUpdate.Visible = true;
+        }
+
         /// <summary>
         /// Pulls the release tag out of a GitHub release URL, e.g.
         /// https://github.com/owner/repo/releases/tag/v6.3.2 -&gt; "v6.3.2".
@@ -28631,7 +28738,7 @@ namespace Thetis
         /// API this endpoint is not rate limited, which is what made the notification
         /// unreliable for users behind a shared IP address.
         /// </summary>
-        private static async Task<ReleaseQueryResult> QueryLatestReleaseViaRedirectAsync()
+        private static async Task<ReleaseQueryResult> QueryLatestReleaseViaRedirectAsync(string redirectUrl = null)
         {
             ReleaseQueryResult result = new ReleaseQueryResult();
 
@@ -28646,7 +28753,7 @@ namespace Thetis
                         hc.DefaultRequestHeaders.UserAgent.ParseAdd("SDR-VST3-HL2-Console");
 
                         using (System.Net.Http.HttpRequestMessage request =
-                            new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, c_UpdateCheckRedirectUrl))
+                            new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, redirectUrl ?? c_UpdateCheckRedirectUrl))
                         using (System.Net.Http.HttpResponseMessage response =
                             await hc.SendAsync(request).ConfigureAwait(false))
                         {
@@ -28670,7 +28777,7 @@ namespace Thetis
         }
 
         /// <summary>Resolves the newest release tag from the GitHub JSON API (fallback path).</summary>
-        private static async Task<ReleaseQueryResult> QueryLatestReleaseViaApiAsync()
+        private static async Task<ReleaseQueryResult> QueryLatestReleaseViaApiAsync(string apiUrl = null)
         {
             ReleaseQueryResult result = new ReleaseQueryResult();
 
@@ -28681,7 +28788,7 @@ namespace Thetis
                     hc.Timeout = TimeSpan.FromSeconds(15);
                     hc.DefaultRequestHeaders.UserAgent.ParseAdd("SDR-VST3-HL2-Console"); // GitHub API rejects requests without a UA
                     hc.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-                    string json = await hc.GetStringAsync(c_UpdateCheckApiUrl).ConfigureAwait(false);
+                    string json = await hc.GetStringAsync(apiUrl ?? c_UpdateCheckApiUrl).ConfigureAwait(false);
 
                     Newtonsoft.Json.Linq.JObject o = Newtonsoft.Json.Linq.JObject.Parse(json);
                     result.TagName = (string)o["tag_name"];
@@ -28736,11 +28843,11 @@ namespace Thetis
             }
         }
 
-        private static UpdateCheckCache LoadUpdateCheckCache(string appDataPath)
+        private static UpdateCheckCache LoadUpdateCheckCache(string appDataPath, string cacheFile = null)
         {
             try
             {
-                string path = Path.Combine(appDataPath, c_UpdateCheckCacheFile);
+                string path = Path.Combine(appDataPath, cacheFile ?? c_UpdateCheckCacheFile);
                 if (!File.Exists(path)) return null;
                 string json = File.ReadAllText(path);
                 if (string.IsNullOrWhiteSpace(json)) return null;
@@ -28752,12 +28859,12 @@ namespace Thetis
             }
         }
 
-        private static void SaveUpdateCheckCache(string appDataPath, UpdateCheckCache cache)
+        private static void SaveUpdateCheckCache(string appDataPath, UpdateCheckCache cache, string cacheFile = null)
         {
             try
             {
                 if (cache == null) return;
-                string path = Path.Combine(appDataPath, c_UpdateCheckCacheFile);
+                string path = Path.Combine(appDataPath, cacheFile ?? c_UpdateCheckCacheFile);
                 File.WriteAllText(path, Newtonsoft.Json.JsonConvert.SerializeObject(cache, Newtonsoft.Json.Formatting.Indented));
             }
             catch (Exception)
