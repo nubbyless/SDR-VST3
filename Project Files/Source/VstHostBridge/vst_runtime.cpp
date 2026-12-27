@@ -208,8 +208,25 @@ namespace
 	const DWORD kRuntimeHostCommandTimeoutMs = 30000;
 	const DWORD kRuntimeHostShutdownTimeoutMs = 10000;
 
+	const int kMaxSharedHostRuntimes = 64;
+
+	struct SharedRuntimeHost
+	{
+		SRWLOCK list_lock;
+		HANDLE thread;
+		HANDLE ready_event;
+		HANDLE wake_event;
+		DWORD thread_id;
+		int runtime_count;
+		VstPluginRuntime* runtimes[kMaxSharedHostRuntimes];
+	};
+
+	SharedRuntimeHost* g_shared_host = nullptr;
+	HANDLE g_shared_host_mapping = nullptr;
+	INIT_ONCE g_shared_host_once = INIT_ONCE_STATIC_INIT;
+
 	// ScopedRuntimeApiLock and ScopedTryRuntimeApiLock are defined in
-	// vst_scoped_lock.h and shared with vst2_runtime.cpp.
+	// vst_scoped_lock.h.
 
 	void trace_editor(const char* format, ...);
 
@@ -286,7 +303,6 @@ namespace
 	LRESULT CALLBACK editor_window_proc(HWND hwnd, UINT message, WPARAM w_param, LPARAM l_param);
 	BOOL CALLBACK ensure_editor_window_class(PINIT_ONCE, PVOID, PVOID*);
 	int process_host_command(VstPluginRuntime& runtime);
-	unsigned __stdcall runtime_host_thread_proc(void* context);
 	int send_host_command(VstPluginRuntime& runtime);
 	unsigned __stdcall deferred_owner_state_release_proc(void* context);
 	void release_owner_state_safe(VstPluginRuntime* runtime, VstProcessingState* owner_state);
@@ -588,6 +604,7 @@ namespace
 			: kRuntimeHostCommandTimeoutMs;
 		trace_editor("send host command begin type=%d runtime=%p", static_cast<int>(runtime.command_type), &runtime);
 		SetEvent(runtime.command_event);
+		SetEvent(g_shared_host->wake_event);
 		wait_result = WaitForMultipleObjects(2, wait_handles, FALSE, timeout_ms);
 		if (wait_result == WAIT_OBJECT_0)
 		{
@@ -1673,6 +1690,8 @@ namespace
 		frame = static_cast<RuntimePlugFrame*>(session->frame);
 		if (session->view)
 		{
+			trace_editor("detach editor session attached null session=%p", session);
+			session->view->attached(nullptr, nullptr);
 			trace_editor("detach editor session setFrame null session=%p", session);
 			session->view->setFrame(nullptr);
 			trace_editor("detach editor session removed begin session=%p", session);
@@ -2046,34 +2065,68 @@ namespace
 		}
 	}
 
-	unsigned __stdcall runtime_host_thread_proc(void* context)
+	void shared_host_register(VstPluginRuntime* runtime)
 	{
-		VstPluginRuntime* runtime = static_cast<VstPluginRuntime*>(context);
+		if (!runtime || !g_shared_host)
+			return;
+		AcquireSRWLockExclusive(&g_shared_host->list_lock);
+		for (int i = 0; i < g_shared_host->runtime_count; ++i)
+		{
+			if (g_shared_host->runtimes[i] == runtime)
+			{
+				ReleaseSRWLockExclusive(&g_shared_host->list_lock);
+				return;
+			}
+		}
+		if (g_shared_host->runtime_count < kMaxSharedHostRuntimes)
+			g_shared_host->runtimes[g_shared_host->runtime_count++] = runtime;
+		else
+			runtime_log(L"[runtime] shared host runtime list full\r\n");
+		ReleaseSRWLockExclusive(&g_shared_host->list_lock);
+	}
+
+	void shared_host_unregister(VstPluginRuntime* runtime)
+	{
+		if (!runtime || !g_shared_host)
+			return;
+		AcquireSRWLockExclusive(&g_shared_host->list_lock);
+		int count = g_shared_host->runtime_count;
+		for (int i = 0; i < count; ++i)
+		{
+			if (g_shared_host->runtimes[i] == runtime)
+			{
+				for (int j = i + 1; j < count; ++j)
+					g_shared_host->runtimes[j - 1] = g_shared_host->runtimes[j];
+				g_shared_host->runtimes[--g_shared_host->runtime_count] = nullptr;
+				break;
+			}
+		}
+		ReleaseSRWLockExclusive(&g_shared_host->list_lock);
+	}
+
+	unsigned __stdcall shared_host_thread_proc(void* context)
+	{
+		SharedRuntimeHost* host = static_cast<SharedRuntimeHost*>(context);
 		MSG message = {};
 		bool running = true;
 
+		trace_editor("shared host thread entered thread_id=%lu", GetCurrentThreadId());
 		HRESULT ole_hr = OleInitialize(nullptr);
 		if (FAILED(ole_hr))
 		{
-			// STA already initialized or incompatible apartment; try plain COM STA.
 			ole_hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 		}
 
 		PeekMessageW(&message, 0, WM_USER, WM_USER, PM_NOREMOVE);
 		InitOnceExecuteOnce(&g_editor_window_class_once, ensure_editor_window_class, 0, 0);
-		SetEvent(runtime->host_ready_event);
+		trace_editor("shared host thread ready thread_id=%lu", GetCurrentThreadId());
+		SetEvent(host->ready_event);
 
 		while (running)
 		{
-			DWORD wait_result = MsgWaitForMultipleObjects(1, &runtime->command_event, FALSE, kOutputParamFlushIntervalMs, QS_ALLINPUT);
+			DWORD wait_result = MsgWaitForMultipleObjects(1, &host->wake_event, FALSE, kOutputParamFlushIntervalMs, QS_ALLINPUT);
 
-			if (wait_result == WAIT_OBJECT_0)
-			{
-				runtime->command_result = process_host_command(*runtime);
-				running = runtime->command_type != VstPluginRuntime::HostCommandShutdown;
-				SetEvent(runtime->command_complete_event);
-			}
-			else if (wait_result == WAIT_OBJECT_0 + 1)
+			if (wait_result == WAIT_OBJECT_0 + 1)
 			{
 				while (PeekMessageW(&message, 0, 0, 0, PM_REMOVE))
 				{
@@ -2087,10 +2140,28 @@ namespace
 				}
 			}
 
-			// Flush buffered output parameters to the controller on the
-			// host thread (~30 Hz).  This is the correct thread for
-			// setParamNormalized per VST3 spec.
-			flush_output_param_cache(*runtime);
+			ResetEvent(host->wake_event);
+
+			AcquireSRWLockShared(&host->list_lock);
+			for (int i = 0; i < host->runtime_count; ++i)
+			{
+				VstPluginRuntime* runtime = host->runtimes[i];
+				if (!runtime || runtime->command_type == VstPluginRuntime::HostCommandNone)
+					continue;
+				if (WaitForSingleObject(runtime->command_event, 0) != WAIT_OBJECT_0)
+					continue;
+
+				ResetEvent(runtime->command_event);
+				runtime->command_result = process_host_command(*runtime);
+				SetEvent(runtime->command_complete_event);
+			}
+
+			for (int i = 0; i < host->runtime_count; ++i)
+			{
+				if (host->runtimes[i])
+					flush_output_param_cache(*host->runtimes[i]);
+			}
+			ReleaseSRWLockShared(&host->list_lock);
 		}
 
 		if (SUCCEEDED(ole_hr))
@@ -2102,6 +2173,74 @@ namespace
 		}
 
 		return 0;
+	}
+
+	BOOL CALLBACK init_shared_host_thread(PINIT_ONCE init_once, void* parameter, void** context)
+	{
+		(void)init_once;
+		(void)parameter;
+		(void)context;
+
+		wchar_t mapping_name[128];
+		wchar_t mutex_name[160];
+		swprintf_s(mapping_name, L"Local\\ThetisVstSharedHost_%lu", GetCurrentProcessId());
+		swprintf_s(mutex_name, L"Local\\ThetisVstSharedHostInit_%lu", GetCurrentProcessId());
+
+		g_shared_host_mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(SharedRuntimeHost), mapping_name);
+		if (!g_shared_host_mapping)
+			return FALSE;
+		g_shared_host = static_cast<SharedRuntimeHost*>(MapViewOfFile(g_shared_host_mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(SharedRuntimeHost)));
+		if (!g_shared_host)
+			return FALSE;
+
+		HANDLE init_mutex = CreateMutexW(nullptr, FALSE, mutex_name);
+		if (!init_mutex)
+			return FALSE;
+		WaitForSingleObject(init_mutex, INFINITE);
+
+		if (!g_shared_host->thread)
+		{
+			g_shared_host->ready_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+			g_shared_host->wake_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+			if (g_shared_host->ready_event && g_shared_host->wake_event)
+			{
+				unsigned thread_id = 0;
+				uintptr_t thread_handle = _beginthreadex(nullptr, 0, shared_host_thread_proc, g_shared_host, 0, &thread_id);
+				if (thread_handle)
+				{
+					g_shared_host->thread = reinterpret_cast<HANDLE>(thread_handle);
+					g_shared_host->thread_id = thread_id;
+					HANDLE wait_handles[2] = { g_shared_host->ready_event, g_shared_host->thread };
+					if (WaitForMultipleObjects(2, wait_handles, FALSE, kRuntimeHostCommandTimeoutMs) != WAIT_OBJECT_0)
+					{
+						TerminateThread(g_shared_host->thread, 1);
+						WaitForSingleObject(g_shared_host->thread, 500);
+						CloseHandle(g_shared_host->thread);
+						g_shared_host->thread = 0;
+						g_shared_host->thread_id = 0;
+					}
+				}
+			}
+		}
+
+		ReleaseMutex(init_mutex);
+		CloseHandle(init_mutex);
+
+		if (!g_shared_host->thread)
+		{
+			runtime_log(L"[runtime] shared host thread FAILED\r\n");
+			return FALSE;
+		}
+
+		wchar_t dbg[256];
+		swprintf_s(dbg, L"[runtime] shared host thread ready thread_id=%lu\r\n", g_shared_host->thread_id);
+		runtime_log(dbg);
+		return TRUE;
+	}
+
+	bool ensure_shared_host_thread()
+	{
+		return InitOnceExecuteOnce(&g_shared_host_once, init_shared_host_thread, nullptr, nullptr) != FALSE;
 	}
 }
 
@@ -2116,8 +2255,6 @@ int VstRuntime_Create(
 	const wchar_t* plugin_cid)
 {
 	std::unique_ptr<VstPluginRuntime> new_runtime(new VstPluginRuntime());
-	uintptr_t thread_handle = 0;
-	unsigned thread_id = 0;
 	int result;
 
 	if (!plugin_path || !plugin_path[0])
@@ -2146,16 +2283,9 @@ int VstRuntime_Create(
 		return -2;
 	}
 
-	thread_handle = _beginthreadex(nullptr, 0, runtime_host_thread_proc, new_runtime.get(), 0, &thread_id);
+	if (!ensure_shared_host_thread())
 	{
-		wchar_t dbg[512];
-		swprintf_s(dbg, L"[runtime] VstRuntime_Create _beginthreadex handle=%p thread_id=%lu path=\"%s\"\r\n",
-			reinterpret_cast<void*>(thread_handle), static_cast<unsigned long>(thread_id), plugin_path);
-		runtime_log(dbg);
-	}
-	if (!thread_handle)
-	{
-		runtime_log(L"[runtime] VstRuntime_Create _beginthreadex FAILED\r\n");
+		runtime_log(L"[runtime] VstRuntime_Create shared host thread FAILED\r\n");
 		CloseHandle(new_runtime->host_ready_event);
 		CloseHandle(new_runtime->command_event);
 		CloseHandle(new_runtime->command_complete_event);
@@ -2163,40 +2293,9 @@ int VstRuntime_Create(
 		DeleteCriticalSection(&new_runtime->command_lock);
 		return -2;
 	}
-	new_runtime->host_thread = reinterpret_cast<HANDLE>(thread_handle);
-	new_runtime->host_thread_id = thread_id;
-	{
-		HANDLE startup_wait_handles[2] = { new_runtime->host_ready_event, new_runtime->host_thread };
-		DWORD startup_wait = WaitForMultipleObjects(2, startup_wait_handles, FALSE, kRuntimeHostCommandTimeoutMs);
-
-		{
-			wchar_t dbg[512];
-			swprintf_s(dbg, L"[runtime] VstRuntime_Create startup_wait=%lu timeout=%lu path=\"%s\"\r\n",
-				static_cast<unsigned long>(startup_wait), static_cast<unsigned long>(kRuntimeHostCommandTimeoutMs), plugin_path);
-			runtime_log(dbg);
-		}
-		if (startup_wait != WAIT_OBJECT_0)
-		{
-			InterlockedExchange(&new_runtime->host_faulted, 1);
-			if (startup_wait == WAIT_TIMEOUT)
-			{
-				runtime_log(L"[runtime] VstRuntime_Create TIMEOUT — terminating thread\r\n");
-				TerminateThread(new_runtime->host_thread, 1);
-			}
-			else
-			{
-				runtime_log(L"[runtime] VstRuntime_Create thread exited during startup\r\n");
-			}
-			WaitForSingleObject(new_runtime->host_thread, 500);
-			CloseHandle(new_runtime->host_thread);
-			CloseHandle(new_runtime->host_ready_event);
-			CloseHandle(new_runtime->command_event);
-			CloseHandle(new_runtime->command_complete_event);
-			DeleteCriticalSection(&new_runtime->api_lock);
-			DeleteCriticalSection(&new_runtime->command_lock);
-			return startup_wait == WAIT_TIMEOUT ? VST_HOST_IPC_RESULT_CONTROL_TIMEOUT : VST_HOST_IPC_RESULT_RUNTIME_THREAD_EXITED;
-		}
-	}
+	new_runtime->host_thread = g_shared_host->thread;
+	new_runtime->host_thread_id = g_shared_host->thread_id;
+	shared_host_register(new_runtime.get());
 
 	EnterCriticalSection(&new_runtime->command_lock);
 	new_runtime->command_type = VstPluginRuntime::HostCommandInitialize;
@@ -2217,18 +2316,12 @@ int VstRuntime_Create(
 	}
 	if (result != 0)
 	{
-		runtime_log(L"[runtime] VstRuntime_Create INITIALIZE FAILED — shutting down thread\r\n");
+		runtime_log(L"[runtime] VstRuntime_Create INITIALIZE FAILED — shutting down runtime\r\n");
 		EnterCriticalSection(&new_runtime->command_lock);
 		new_runtime->command_type = VstPluginRuntime::HostCommandShutdown;
 		send_host_command(*new_runtime);
 		LeaveCriticalSection(&new_runtime->command_lock);
-		if (WaitForSingleObject(new_runtime->host_thread, kRuntimeHostShutdownTimeoutMs) == WAIT_TIMEOUT)
-		{
-			runtime_log(L"[runtime] VstRuntime_Create INITIALIZE cleanup TIMEOUT — TerminateThread\r\n");
-			TerminateThread(new_runtime->host_thread, 1);
-		}
-		WaitForSingleObject(new_runtime->host_thread, 500);
-		CloseHandle(new_runtime->host_thread);
+		shared_host_unregister(new_runtime.get());
 		CloseHandle(new_runtime->host_ready_event);
 		CloseHandle(new_runtime->command_event);
 		CloseHandle(new_runtime->command_complete_event);
@@ -2301,13 +2394,7 @@ void VstProcessingState_Release(VstProcessingState*& state)
 		}
 		LeaveCriticalSection(&local_runtime->command_lock);
 
-		if (WaitForSingleObject(local_runtime->host_thread, kRuntimeHostShutdownTimeoutMs) == WAIT_TIMEOUT)
-		{
-			runtime_log(L"[runtime] VstRuntime_Destroy SHUTDOWN TIMEOUT — calling TerminateThread (loader lock may be corrupted!)\r\n");
-			TerminateThread(local_runtime->host_thread, 1);
-		}
-		WaitForSingleObject(local_runtime->host_thread, 500);
-		CloseHandle(local_runtime->host_thread);
+		shared_host_unregister(local_runtime);
 		CloseHandle(local_runtime->host_ready_event);
 		CloseHandle(local_runtime->command_event);
 		CloseHandle(local_runtime->command_complete_event);
