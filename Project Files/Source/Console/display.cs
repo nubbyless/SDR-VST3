@@ -3579,8 +3579,6 @@ namespace Thetis
                     ReleaseGpuMeshDeviceObjects();
                     ReleaseWaterfallMeshObjects();
                     ReleaseSpectrumFillObjects();
-                    ReleaseSpectrumOverlayObjects();
-                    ReleaseComputeResources();
                     _backBufferBitmap?.Dispose();
                     _d2dRenderTarget = null;
                     _d2dDeviceContext?.Dispose();
@@ -3978,8 +3976,6 @@ namespace Thetis
             ReleaseGpuMeshDeviceObjects();
             ReleaseWaterfallMeshObjects();
             ReleaseSpectrumFillObjects();
-            ReleaseSpectrumOverlayObjects();
-            ReleaseComputeResources();
             _backBufferBitmap?.Dispose();
             _d2dRenderTarget = null;
             _d2dDeviceContext?.Dispose();
@@ -4151,7 +4147,6 @@ namespace Thetis
                     releaseGlowLayer();
                     ReleaseGpuMeshFrameState();
                     ReleaseSpectrumFillFrameState();
-                    ReleaseSpectrumOverlayFrameState();
                     _backBufferBitmap?.Dispose();
                     _surface?.Dispose();
 
@@ -6079,31 +6074,6 @@ namespace Thetis
                         glowSegs = new List<(Vector2, Vector2, ID2D1Brush, float)>(nDecimatedWidth);
                 }
 
-                // Tier 3 GPU spectral peak-hold overlay: renders the Active Peak
-                // Fill columns / peak trace line into an offscreen GPU sheet and
-                // composites it here - stacked right after the pana-fill sheet,
-                // i.e. the exact position of the per-column peak strokes it replaces
-                // (after fill, before line). Engages when the GPU panafill sheet also
-                // drew (or there is no panafill at all), so the stacking order stays
-                // identical to the D2D path on every combination. On the 3D pan the
-                // fill is the surface itself (no fill sheet), so the peak strokes stack
-                // straight over it - engage there regardless of the fill sheet state.
-                // The overlay draws ONLY the live front-edge peaks (current spectralPeaks
-                // + data, mapped via live3DMapping) - historical surface lines are never
-                // touched, mirroring the D2D strokes it replaces. Any failure leaves the
-                // D2D peak strokes in the column loop untouched (GPU fallback 1).
-                bool bOverlayMesh = false;
-                if (bSpectralPeakHold && spectralPeaks != null &&
-                    (draw3DHistory || bSpecFillMesh || !pan_fill))
-                {
-                    bOverlayMesh = TryRenderSpectrumOverlayMesh(rx, nVerticalShift, W, H,
-                        nDecimatedWidth, data, fOffset, grid_min, grid_max, spectralPeaks,
-                        bSpectralPeakHold, bActivePeakFill, line_width,
-                        live3DMapping, live3DBottomY, live3DRidge, live3DZCurve);
-                    if (bOverlayMesh)
-                        BlitSpectrumOverlayMesh(rx, nVerticalShift, W, H);
-                }
-
                 for (int i = 0; i < nDecimatedWidth; i++)
                 {
                     point.X = i * local_Decimation;
@@ -6417,13 +6387,11 @@ namespace Thetis
 
                             if (bActivePeakFill)
                             {
-                                if (!bOverlayMesh)
-                                    _d2dRenderTarget.DrawLine(point, spectralPeakPoint, fillPeaksBrush, local_Decimation);
+                                _d2dRenderTarget.DrawLine(point, spectralPeakPoint, fillPeaksBrush, local_Decimation);
                             }
                             else
                             {
-                                if (!bOverlayMesh)
-                                    _d2dRenderTarget.DrawLine(oldSpectralPeakPoint, spectralPeakPoint, fillPeaksBrush, line_width);
+                                _d2dRenderTarget.DrawLine(oldSpectralPeakPoint, spectralPeakPoint, fillPeaksBrush, line_width);
                                 oldSpectralPeakPoint = spectralPeakPoint;
                             }
 
@@ -9678,19 +9646,6 @@ namespace Thetis
 
                     bool stopWaterfallOnTx = (rx == 1 && m_bStopRX1WaterfallOnTX && local_mox) ||
                                              (rx == 2 && m_bStopRX2WaterfallOnTX && local_mox);
-
-                    // Tier 3 GPU compute shaders: when armed, offload the per-pixel
-                    // colour conversion to a GPU compute shader.  Falls back to the
-                    // CPU colour switch above on any failure (GPU fallback rule 1).
-                    bool bComputeFilledRow = false;
-                    if (ComputeArmed && (!stopWaterfallOnTx || clearExistingBitmap))
-                    {
-                        float linCor = (cScheme == ColorScheme.LinLog) ? LinLogCor :
-                                       (cScheme == ColorScheme.LinRad || cScheme == ColorScheme.LinAuto) ? LinCor : 0f;
-                        bComputeFilledRow = TryDispatchWaterfallCompute(waterfall_data, row, W,
-                            nDecimatedWidth, m_nDecimation, cScheme, low_threshold, high_threshold,
-                            linCor, rx == 2, local_mox);
-                    }
 
                     int preservedBitmapHeight = (int)waterfallBitmap.Size.Height - (addRow ? 1 : 0);
 

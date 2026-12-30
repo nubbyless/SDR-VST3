@@ -2628,8 +2628,6 @@ namespace Thetis
             chkForceCPURendering_CheckedChanged(this, e);
             chkSpectrumGlow_CheckedChanged(this, e);
             chkGpuMesh3D_CheckedChanged(this, e);
-            chkGpuComputeShaders_CheckedChanged(this, e);
-            chkGpuOverlay_CheckedChanged(this, e);
             udDisplayDecimation_ValueChanged(this, e);
             udDisplayGridMax_ValueChanged(this, e);
             udDisplayGridMin_ValueChanged(this, e);
@@ -20185,8 +20183,6 @@ namespace Thetis
         }
 
         private bool _gpuMeshSavedState = false;
-        private bool _gpuComputeSavedState = false;
-        private bool _gpuOverlaySavedState = false;
         private bool _forceCPURenderingActive = false;
 
         private void chkForceCPURendering_CheckedChanged(object sender, EventArgs e)
@@ -20201,28 +20197,17 @@ namespace Thetis
                 if (!_forceCPURenderingActive)
                 {
                     _gpuMeshSavedState = chkGpuMesh3D.Checked;
-                    _gpuComputeSavedState = chkGpuComputeShaders.Checked;
-                    _gpuOverlaySavedState = chkGpuOverlay.Checked;
                     _forceCPURenderingActive = true;
                 }
 
                 chkGpuMesh3D.Checked = false;
-                chkGpuComputeShaders.Checked = false;
-                chkGpuOverlay.Checked = false;
-
                 chkGpuMesh3D.Enabled = false;
-                chkGpuComputeShaders.Enabled = false;
-                chkGpuOverlay.Enabled = false;
 
                 Display.GpuMeshEnabled = false;
-                Display.GpuComputeEnabled = false;
-                Display.GpuOverlayEnabled = false;
             }
             else
             {
                 chkGpuMesh3D.Enabled = true;
-                chkGpuComputeShaders.Enabled = true;
-                chkGpuOverlay.Enabled = true;
 
                 // only restore the GPU toggles when we are actually leaving the
                 // forced CPU state; otherwise the saved-state fields would
@@ -20230,8 +20215,6 @@ namespace Thetis
                 if (_forceCPURenderingActive)
                 {
                     chkGpuMesh3D.Checked = _gpuMeshSavedState;
-                    chkGpuComputeShaders.Checked = _gpuComputeSavedState;
-                    chkGpuOverlay.Checked = _gpuOverlaySavedState;
                     _forceCPURenderingActive = false;
                 }
             }
@@ -20251,18 +20234,6 @@ namespace Thetis
         {
             if (initializing) return;
             Display.GpuMeshEnabled = chkGpuMesh3D.Checked;
-        }
-
-        private void chkGpuComputeShaders_CheckedChanged(object sender, EventArgs e)
-        {
-            if (initializing) return;
-            Display.GpuComputeEnabled = chkGpuComputeShaders.Checked;
-        }
-
-        private void chkGpuOverlay_CheckedChanged(object sender, EventArgs e)
-        {
-            if (initializing) return;
-            Display.GpuOverlayEnabled = chkGpuOverlay.Checked;
         }
 
         private void chkMeshDiagLog_CheckedChanged(object sender, EventArgs e)
