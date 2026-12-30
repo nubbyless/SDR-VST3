@@ -33844,7 +33844,7 @@
             this.chkGpuMesh3D.Size = new System.Drawing.Size(130, 17);
             this.chkGpuMesh3D.TabIndex = 52;
             this.chkGpuMesh3D.Text = "GPU mesh";
-            this.toolTip1.SetToolTip(this.chkGpuMesh3D, "Renders the 3D panadapter surface, the waterfalls and the 2D panadapter fill as GPU meshes.\n\nHardware rendering only - automatically falls back to the D2D renderers on WARP or if any mesh pipeline fails.\nForced to the CPU mode while 'Force CPU rendering' is enabled.");
+            this.toolTip1.SetToolTip(this.chkGpuMesh3D, "Renders the 3D panadapter surface, the waterfalls and the 2D panadapter spectrum (fill, peak hold and trace) as GPU meshes.\n\nHardware rendering only - automatically falls back to the D2D renderers on WARP or if any mesh pipeline fails.\nForced to the CPU mode while 'Force CPU rendering' is enabled.");
             this.chkGpuMesh3D.UseVisualStyleBackColor = true;
             this.chkGpuMesh3D.CheckedChanged += new System.EventHandler(this.chkGpuMesh3D_CheckedChanged);
             // 

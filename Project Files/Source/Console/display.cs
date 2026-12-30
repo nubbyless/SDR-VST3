@@ -3474,8 +3474,6 @@ namespace Thetis
         private static bool _b3DMeshDrewFrame;          // Tier 3: mesh drew the surface this frame (before D2D BeginDraw)
         internal static int GpuMesh3DOwnerRX;           // which rx's pane the GPU 3D surface served this frame (0 = none)
         private static bool _bWfMeshDrewFrame;          // Tier 3: mesh drew a waterfall pane this frame (before D2D BeginDraw)
-        internal static bool SpecMeshWasUsedThisFrame;  // TEMP diag: panafill mesh ran this frame
-        private static bool _specEndDrawFailLogged;     // TEMP diag
         private static ID3D11Device _device;
         private static IDXGIFactory1 _factory1;
         private static readonly Object _objDX2Lock = new Object();
@@ -3578,7 +3576,7 @@ namespace Thetis
                     releaseGlowLayer();
                     ReleaseGpuMeshDeviceObjects();
                     ReleaseWaterfallMeshObjects();
-                    ReleaseSpectrumFillObjects();
+                    ReleaseSpectrumLayerObjects();
                     _backBufferBitmap?.Dispose();
                     _d2dRenderTarget = null;
                     _d2dDeviceContext?.Dispose();
@@ -3975,7 +3973,7 @@ namespace Thetis
             releaseGlowLayer();
             ReleaseGpuMeshDeviceObjects();
             ReleaseWaterfallMeshObjects();
-            ReleaseSpectrumFillObjects();
+            ReleaseSpectrumLayerObjects();
             _backBufferBitmap?.Dispose();
             _d2dRenderTarget = null;
             _d2dDeviceContext?.Dispose();
@@ -4146,7 +4144,7 @@ namespace Thetis
                     if (_d2dDeviceContext != null) _d2dDeviceContext.Target = null;
                     releaseGlowLayer();
                     ReleaseGpuMeshFrameState();
-                    ReleaseSpectrumFillFrameState();
+                    ReleaseSpectrumLayerFrameState();
                     _backBufferBitmap?.Dispose();
                     _surface?.Dispose();
 
@@ -4727,13 +4725,7 @@ namespace Thetis
                     try
                     {
                         ulong endTag1, endTag2;
-                        Result _endRes = _d2dRenderTarget.EndDraw(out endTag1, out endTag2);
-                        if (_endRes.Failure && !_specEndDrawFailLogged && SpecMeshWasUsedThisFrame)
-                        {
-                            _specEndDrawFailLogged = true;
-                            Common.MeshDiagLog("GPU 2D panafill diag: EndDraw FAILED code=" + _endRes.Code +
-                                " tags=0x" + endTag1.ToString("X") + "/0x" + endTag2.ToString("X"));
-                        }
+                        _d2dRenderTarget.EndDraw(out endTag1, out endTag2);
                     }
                     catch (SharpGenException ex) when (ex.ResultCode == Vortice.Direct2D1.ResultCode.RecreateTarget)
                     {
@@ -5990,21 +5982,6 @@ namespace Thetis
                     modifyDataForNotches(ref data, rx, bottom, local_mox, displayduplex, W);
                 }
 
-                // Tier 3 GPU mesh panafill: when armed, render the crest-to-baseline
-                // fill below into an offscreen GPU sheet and composite it with a
-                // single DrawBitmap right here - the exact stacking position of the
-                // per-column strokes it replaces (after grid, before peaks/line).
-                // Plain 2D panadapters only; the 3D-history overlay keeps its own
-                // live fill. Any failure leaves the legacy column loop untouched.
-                bool bSpecFillMesh = false;
-                if (!draw3DHistory && pan_fill)
-                {
-                    bSpecFillMesh = TryRenderSpectrumFillMesh(rx, nVerticalShift, W, H,
-                        nDecimatedWidth, data, fOffset, grid_min, grid_max, local_mox);
-                    if (bSpecFillMesh)
-                        BlitSpectrumFillMesh(rx, nVerticalShift, W, H);
-                }
-
                 float averageSum = 0;
                 int averageCount = 1;
                 float currentAverage = rx == 1 ? m_fFFTBinAverageRX1 + 2 : m_fFFTBinAverageRX2 + 2; // +2 so we dont include samples close to our current average, this perhaps should be configurable, buffer?
@@ -6073,6 +6050,20 @@ namespace Thetis
                     if (bGlowTrace)
                         glowSegs = new List<(Vector2, Vector2, ID2D1Brush, float)>(nDecimatedWidth);
                 }
+
+                // Unified GPU 2D spectrum layer (fill + peak-hold + trace in one instanced pass,
+                // composited after the loop and before glow). Plain 2D panadapters only.
+                bool bSpecLayerPlan = SpectrumLayerPlanArmed(rx, draw3DHistory, liveCustomFill,
+                    live3DMapping, liveUseColormap, liveUseWaterfallSync,
+                    W, H, nDecimatedWidth, local_Decimation, fillBrush, lineBrush, fillPeaksBrush);
+                float[] specLayerLevels = bSpecLayerPlan ? PrepareSpectrumLayerLevels(rx, nDecimatedWidth) : null;
+                if (specLayerLevels == null)
+                {
+                    bSpecLayerPlan = false;
+                    specLayerLevels = null;
+                }
+                Vector2 specLayerInitialPrev = previousPoint;
+                Vector2 specLayerInitialOldPeak = oldSpectralPeakPoint;
 
                 for (int i = 0; i < nDecimatedWidth; i++)
                 {
@@ -6157,7 +6148,7 @@ namespace Thetis
                     }
 
                     //pana fill
-                    if ((pan_fill || liveCustomFill) && !bSpecFillMesh)
+                    if ((pan_fill || liveCustomFill) && !bSpecLayerPlan)
                     {
                         // draw vertical line, this is so much faster than FillGeometry as the geo created would be so complex any fill alogorthm would struggle
                         bottomPoint.X = point.X;
@@ -6387,11 +6378,13 @@ namespace Thetis
 
                             if (bActivePeakFill)
                             {
-                                _d2dRenderTarget.DrawLine(point, spectralPeakPoint, fillPeaksBrush, local_Decimation);
+                                if (!bSpecLayerPlan)
+                                    _d2dRenderTarget.DrawLine(point, spectralPeakPoint, fillPeaksBrush, local_Decimation);
                             }
                             else
                             {
-                                _d2dRenderTarget.DrawLine(oldSpectralPeakPoint, spectralPeakPoint, fillPeaksBrush, line_width);
+                                if (!bSpecLayerPlan)
+                                    _d2dRenderTarget.DrawLine(oldSpectralPeakPoint, spectralPeakPoint, fillPeaksBrush, line_width);
                                 oldSpectralPeakPoint = spectralPeakPoint;
                             }
 
@@ -6401,6 +6394,14 @@ namespace Thetis
                                 peak.max_dBm -= dBmSpectralPeakFall;
                             }
                         }
+                    }
+
+                    // Record pane-local live/peak Y for the unified GPU pass BEFORE the interior-duplicate
+                    // continue so every column has a valid sample (no unwritten holes).
+                    if (bSpecLayerPlan)
+                    {
+                        specLayerLevels[2 * i] = point.Y - nVerticalShift;
+                        specLayerLevels[2 * i + 1] = bSpectralPeakHold ? (spectralPeakPoint.Y - nVerticalShift) : (point.Y - nVerticalShift);
                     }
 
                     // ignore point if same Y as last point
@@ -6420,14 +6421,35 @@ namespace Thetis
 
                     if (bIgnoringPoints)
                     {
-                        _d2dRenderTarget.DrawLine(previousPoint, lastIgnoredPoint, activeLineBrush, line_width);
+                        if (!bSpecLayerPlan)
+                            _d2dRenderTarget.DrawLine(previousPoint, lastIgnoredPoint, activeLineBrush, line_width);
                         if (glowSegs != null) glowSegs.Add((previousPoint, lastIgnoredPoint, activeLineBrush, line_width));
                         previousPoint = lastIgnoredPoint;
                         bIgnoringPoints = false;
                     }
-                    _d2dRenderTarget.DrawLine(previousPoint, point, activeLineBrush, line_width);
+                    if (!bSpecLayerPlan)
+                        _d2dRenderTarget.DrawLine(previousPoint, point, activeLineBrush, line_width);
                     if (glowSegs != null) glowSegs.Add((previousPoint, point, activeLineBrush, line_width));
                     previousPoint = point;
+                }
+
+                // Composite the unified GPU 2D spectrum layer here: after grid and fill/peaks/trace
+                // stacking slot, before the glow composite so glow halos stay over the trace and
+                // noise floor / peak blobs / IMD labels stay on top. On failure draw this one frame
+                // through D2D immediately so no trace frame is ever dropped (latch disables retry).
+                if (bSpecLayerPlan)
+                {
+                    int specLayerPeakMode = bSpectralPeakHold ? (bActivePeakFill ? 2 : 1) : 0;
+                    bool drewSpecLayer = TryRenderAndBlitSpectrumLayer(rx, specLayerLevels, nDecimatedWidth,
+                        nVerticalShift, W, H, local_Decimation, line_width, pan_fill, specLayerPeakMode,
+                        fillBrush, lineBrush, fillPeaksBrush,
+                        draw3DHistory, liveCustomFill, live3DMapping, liveUseColormap, liveUseWaterfallSync);
+                    if (!drewSpecLayer)
+                    {
+                        DrawSpectrumLayerFallbackD2D(_d2dRenderTarget, specLayerLevels, nDecimatedWidth,
+                            local_Decimation, nVerticalShift, H, pan_fill, bSpectralPeakHold, bActivePeakFill,
+                            line_width, fillBrush, lineBrush, fillPeaksBrush, specLayerInitialPrev, specLayerInitialOldPeak);
+                    }
                 }
 
                 //bloom/glow composite: replay the recorded strokes into the offscreen
@@ -10075,7 +10097,7 @@ namespace Thetis
             fill = null;
             line = null;
 
-            SpectrumFillBrushesChanged();   // Tier 3 GPU panafill: refresh cached stops
+            SpectrumLayerBrushesChanged();     // GPU 2D spectrum layer: refresh colour LUT
         }
         private static void buildLinearGradientBrushTX(int top, int bottom, int rx)
         {
@@ -10156,7 +10178,7 @@ namespace Thetis
             fill = null;
             line = null;
 
-            SpectrumFillBrushesChanged();   // Tier 3 GPU panafill: refresh cached stops
+            SpectrumLayerBrushesChanged();     // GPU 2D spectrum layer: refresh colour LUT
         }
         private static void releaseDX2Resources()
         {
