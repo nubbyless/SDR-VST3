@@ -1234,6 +1234,25 @@ namespace Thetis
                 }
             }
         }
+        private Setup SetupFormForUIUpdate
+        {
+            get
+            {
+                Setup setup = m_frmSetupForm;
+                if (setup == null || setup.IsDisposed || setup.Disposing) return null;
+                return setup;
+            }
+        }
+        private void setSetupText(TextBoxTS textBox, string text)
+        {
+            if (textBox == null || textBox.IsDisposed || textBox.Disposing) return;
+            try
+            {
+                textBox.Text = text;
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
+        }
         public void ShowReleaseNotes()
         {
             if (_frmReleaseNotes != null)
@@ -25053,14 +25072,18 @@ namespace Thetis
 
                         if (pa_values)
                         {
-                            SetupForm.textDriveFwdADCValue.Text = average_drvadc.ToString("f0");
-                            SetupForm.textFwdADCValue.Text = average_fwdadc.ToString("f0");
-                            SetupForm.textRevADCValue.Text = average_revadc.ToString("f0");
-                            SetupForm.textDrivePower.Text = average_drivepwr.ToString("f0") + " mW";
-                            SetupForm.textPAFwdPower.Text = alex_fwd.ToString("f1") + " W";
-                            SetupForm.textPARevPower.Text = alex_rev.ToString("f1") + " W";
-                            SetupForm.textCaldFwdPower.Text = calfwdpower.ToString("f1") + " W";
-                            SetupForm.textSWR.Text = alex_swr.ToString("f2") + ":1";
+                            Setup setup = SetupFormForUIUpdate;
+                            if (setup != null)
+                            {
+                                setSetupText(setup.textDriveFwdADCValue, average_drvadc.ToString("f0"));
+                                setSetupText(setup.textFwdADCValue, average_fwdadc.ToString("f0"));
+                                setSetupText(setup.textRevADCValue, average_revadc.ToString("f0"));
+                                setSetupText(setup.textDrivePower, average_drivepwr.ToString("f0") + " mW");
+                                setSetupText(setup.textPAFwdPower, alex_fwd.ToString("f1") + " W");
+                                setSetupText(setup.textPARevPower, alex_rev.ToString("f1") + " W");
+                                setSetupText(setup.textCaldFwdPower, calfwdpower.ToString("f1") + " W");
+                                setSetupText(setup.textSWR, alex_swr.ToString("f2") + ":1");
+                            }
                         }
 
                     }
@@ -25390,7 +25413,8 @@ namespace Thetis
             if (PAValues)
             {
                 average_revadc = alpha * average_revadc + (1.0f - alpha) * adc;
-                SetupForm.textRevVoltage.Text = volts.ToString("f2") + " V";
+                Setup setup = SetupFormForUIUpdate;
+                if (setup != null) setSetupText(setup.textRevVoltage, volts.ToString("f2") + " V");
             }
 
             return watts;
@@ -25457,7 +25481,8 @@ namespace Thetis
             if (PAValues)
             {
                 average_fwdadc = alpha * average_fwdadc + (1.0f - alpha) * adc;
-                if (!IsSetupFormNull) SetupForm.textFwdVoltage.Text = volts.ToString("f2") + " V";
+                Setup setup = SetupFormForUIUpdate;
+                if (setup != null) setSetupText(setup.textFwdVoltage, volts.ToString("f2") + " V");
             }
             if (watts < 0) watts = 0;
             return watts;
@@ -25472,7 +25497,8 @@ namespace Thetis
             if (MeterManager.RequiresUpdate(1, Reading.FWD_ADC)) _RX1MeterValues[Reading.FWD_ADC] = (float)power_int; //MW0LGE_[2.9.0.7]
             if (PAValues)
             {
-                if (!IsSetupFormNull) SetupForm.textDriveFwdADCValue.Text = power_int.ToString();
+                Setup setup = SetupFormForUIUpdate;
+                if (setup != null) setSetupText(setup.textDriveFwdADCValue, power_int.ToString());
             }
 
             if (power_int <= 2095)
@@ -25531,7 +25557,8 @@ namespace Thetis
             if (MeterManager.RequiresUpdate(1, Reading.FWD_ADC)) _RX1MeterValues[Reading.FWD_ADC] = (float)power_int; //MW0LGE_[2.9.0.7]
             if (PAValues)
             {
-                SetupForm.textDriveFwdADCValue.Text = power_int.ToString();
+                Setup setup = SetupFormForUIUpdate;
+                if (setup != null) setSetupText(setup.textDriveFwdADCValue, power_int.ToString());
             }
 
             if (power_int <= 1340)
@@ -25590,7 +25617,8 @@ namespace Thetis
             if (MeterManager.RequiresUpdate(1, Reading.FWD_ADC)) _RX1MeterValues[Reading.FWD_ADC] = (float)power_int; //MW0LGE_[2.9.0.7]
             if (PAValues)
             {
-                SetupForm.textDriveFwdADCValue.Text = power_int.ToString();
+                Setup setup = SetupFormForUIUpdate;
+                if (setup != null) setSetupText(setup.textDriveFwdADCValue, power_int.ToString());
             }
 
             if (power_int <= 1340)
@@ -25695,7 +25723,8 @@ namespace Thetis
             if (MeterManager.RequiresUpdate(1, Reading.FWD_ADC)) _RX1MeterValues[Reading.FWD_ADC] = (float)power_int; //MW0LGE_[2.9.0.7]
             if (PAValues)
             {
-                SetupForm.textFwdADCValue.Text = power_int.ToString();
+                Setup setup = SetupFormForUIUpdate;
+                if (setup != null) setSetupText(setup.textFwdADCValue, power_int.ToString());
             }
 
             return (float)result;
@@ -26324,7 +26353,7 @@ namespace Thetis
             }
         }
 
-        private async void PollPAPWR()
+        private void PollPAPWR()
         {
             const float alpha = 0.90f;
             float rho = 0;
@@ -26388,17 +26417,23 @@ namespace Thetis
                             NetworkIO.SWRProtect = 0.01f;
                             chkMOX.Checked = false;
 
-                            if (this.InvokeRequired)
+                            if (IsDisposed || Disposing) goto end;
+                            try
                             {
-                                this.Invoke(new MethodInvoker(() =>
+                                if (this.InvokeRequired)
+                                {
+                                    this.Invoke(new MethodInvoker(() =>
+                                    {
+                                        checkAntennaWarning();
+                                    }));
+                                }
+                                else
                                 {
                                     checkAntennaWarning();
-                                }));
+                                }
                             }
-                            else
-                            {
-                                checkAntennaWarning();
-                            }
+                            catch (ObjectDisposedException) { }
+                            catch (InvalidOperationException) { }
 
                             goto end;
                         }
@@ -26507,10 +26542,10 @@ namespace Thetis
 
                 if (_mox)
                 {
-                    await Task.Delay(1);
+                    Thread.Sleep(1);
                 }
                 else
-                    await Task.Delay(10);
+                    Thread.Sleep(10);
             }
 
             alex_fwd = 0;
