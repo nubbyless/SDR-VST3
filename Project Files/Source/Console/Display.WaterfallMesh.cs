@@ -40,6 +40,8 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using MapMode = Vortice.Direct3D11.MapMode;
+using Vector4 = System.Numerics.Vector4;
+using Color = System.Drawing.Color;
 
 namespace Thetis
 {
@@ -187,6 +189,7 @@ namespace Thetis
 
         private static void ReleaseWaterfallMeshObjects()
         {
+            ReleaseWaterfallColourObjects();
             for (int i = 0; i < WfSlotCount; i++) ReleaseWaterfallRing(ref _wf[i]);
             _wfIL?.Dispose(); _wfIL = null;
             _wfVS?.Dispose(); _wfVS = null;
@@ -481,6 +484,11 @@ namespace Thetis
             WfPaneParams p = _wfPane[slot];
             ref WfRingState r = ref _wf[slot];
             if (r.RowsTex == null || r.RowsSRV == null || r.AnchorSRV == null || r.ValidRows == 0) return false;
+            if (!BuildWaterfallPipeline(_device) || _wfCB == null)
+            {
+                r.MeshOwnsPane = false;
+                return false;
+            }
             if (!EnsureMeshRTV(_device)) return false;
 
             ID3D11DeviceContext dc = _device.ImmediateContext;
@@ -526,6 +534,587 @@ namespace Thetis
             dc.RSSetViewport(new Viewport(0f, 0f, displayTargetWidth, displayTargetHeight));
             dc.DrawIndexed(6, 0, 0);
             return true;
+        }
+
+        #endregion
+
+        #region GPU waterfall colour offload (Phase 3)
+
+        // Colours one raw dBm row per commit on the GPU into a W x 1 BGRA8 render
+        // target and copies it into ring row Head of RowsTex, so RenderGpuWaterfall
+        // and every historical row's baked palette stay completely unchanged.
+        // Recording runs on a private deferred context and is submitted with
+        // ExecuteCommandList(batch, restoreContextState: true) so DrawWaterfallDX2D's
+        // enclosing D2D BeginDraw/EndDraw session and immediate-context state cache
+        // are untouched (same proven interop pattern as Display.SpectrumLayer.cs).
+
+        private static bool _wfColourShadersBuilt;
+        private static bool _wfColourFailed;
+        private static bool _wfColourLoggedActive;
+        private static ID3D11DeviceContext _wfColourDeferred;
+        private static ID3D11VertexShader _wfColourVS;
+        private static ID3D11PixelShader _wfColourPS;
+        private static ID3D11Buffer _wfColourCB;
+        private static ID3D11RasterizerState _wfColourRS;
+        private static byte[] _wfCustomGradBytes;
+
+        private struct WfColourResources
+        {
+            public ID3D11Texture2D BinsTex;
+            public ID3D11ShaderResourceView BinsSRV;
+            public int BinsWidth;
+            public ID3D11Texture2D CustomGradTex;
+            public ID3D11ShaderResourceView CustomGradSRV;
+            public ID3D11Texture2D RowColourTex;
+            public ID3D11RenderTargetView RowColourRTV;
+            public int Width;
+        }
+        private static readonly WfColourResources[] _wfColourRes = new WfColourResources[WfSlotCount];
+
+        private struct WfColourConstants
+        {
+            public Vector4 Bins;      // nDecimatedWidth, decimation, W, schemeId
+            public Vector4 Levels;    // lowThreshold, highThreshold, cor (LinLogCor/LinCor), gradLast
+            public Vector4 Auto;      // min_y_w3sz, max_y, 0, 0
+            public Vector4 LowColour; // low_color.R/G/B (0..255), 255
+        }
+
+        internal static void ResetWaterfallColourFailureLatch()
+        {
+            _wfColourFailed = false;
+        }
+
+        private static bool WfSchemeSupportedOnGpuColour(ColorScheme scheme)
+        {
+            switch (scheme)
+            {
+                case ColorScheme.Custom:
+                case ColorScheme.enhanced:
+                case ColorScheme.SPECTRAN:
+                case ColorScheme.BLACKWHITE:
+                case ColorScheme.LinLog:
+                case ColorScheme.LinRad:
+                case ColorScheme.LinAuto:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // Mirrors the CPU colour switch's waterfall_minimum side effect: only these
+        // schemes compute it in-loop; Custom's switch `break` skips it when !_grad_ok.
+        private static bool WfSchemeComputesWaterfallMinimum(ColorScheme scheme, bool localMox, int rx)
+        {
+            if (scheme == ColorScheme.Custom)
+            {
+                return localMox ? _tx_waterfall_grad_ok : (rx == 1 ? _rx1_waterfall_grad_ok : _rx2_waterfall_grad_ok);
+            }
+            return scheme == ColorScheme.enhanced || scheme == ColorScheme.SPECTRAN ||
+                   scheme == ColorScheme.BLACKWHITE || scheme == ColorScheme.LinLog ||
+                   scheme == ColorScheme.LinRad;
+        }
+
+        private static void ReleaseWaterfallColourSlot(ref WfColourResources c)
+        {
+            c.BinsSRV?.Dispose();
+            c.BinsTex?.Dispose();
+            c.CustomGradSRV?.Dispose();
+            c.CustomGradTex?.Dispose();
+            c.RowColourRTV?.Dispose();
+            c.RowColourTex?.Dispose();
+            c.BinsSRV = null; c.BinsTex = null; c.BinsWidth = 0;
+            c.CustomGradSRV = null; c.CustomGradTex = null;
+            c.RowColourRTV = null; c.RowColourTex = null; c.Width = 0;
+        }
+
+        private static void ReleaseWaterfallColourDeviceObjects()
+        {
+            for (int i = 0; i < WfSlotCount; i++) ReleaseWaterfallColourSlot(ref _wfColourRes[i]);
+            _wfColourDeferred?.Dispose(); _wfColourDeferred = null;
+            _wfColourVS?.Dispose(); _wfColourVS = null;
+            _wfColourPS?.Dispose(); _wfColourPS = null;
+            _wfColourCB?.Dispose(); _wfColourCB = null;
+            _wfColourRS?.Dispose(); _wfColourRS = null;
+            _wfColourShadersBuilt = false;
+        }
+
+        private static void ReleaseWaterfallColourObjects()
+        {
+            ReleaseWaterfallColourDeviceObjects();
+            _wfColourFailed = false;
+            _wfColourLoggedActive = false;
+        }
+
+        private const string WF_COLOUR_HLSL = @"
+            cbuffer WfColourCB : register(b0)
+            {
+                float4 CB_Bins;      // x: nDecimatedWidth, y: decimation, z: W, w: schemeId
+                float4 CB_Levels;    // x: low_threshold, y: high_threshold, z: cor, w: gradLast
+                float4 CB_Auto;      // x: min_y_w3sz, y: max_y, z: 0, w: 0
+                float4 CB_LowColor;  // x: low_color.R, y: low_color.G, z: low_color.B (0..255)
+            };
+
+            Texture2D WfBinsTex : register(t0);       // R32_Float
+            Texture2D WfCustomGradTex : register(t1); // R8G8B8A8_UNorm
+
+            struct WFCOLOUROUT
+            {
+                float4 pos : SV_POSITION;
+            };
+
+            WFCOLOUROUT vs_wf_colour(uint vid : SV_VertexID)
+            {
+                WFCOLOUROUT o;
+                float2 uv = float2((vid << 1) & 2, vid & 2);
+                o.pos = float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
+                return o;
+            }
+
+            float3 wfPalette23(float p, float scale)
+            {
+                if (p < scale / 23.0f) return float3(0, 0, 0);
+                else if (p < (2.0f * scale) / 23.0f) return float3(32, 0, 0);
+                else if (p < (3.0f * scale) / 23.0f) return float3(64, 0, 0);
+                else if (p < (4.0f * scale) / 23.0f) return float3(96, 0, 0);
+                else if (p < (5.0f * scale) / 23.0f) return float3(104, 40, 0);
+                else if (p < (6.0f * scale) / 23.0f) return float3(112, 60, 0);
+                else if (p < (7.0f * scale) / 23.0f) return float3(116, 88, 0);
+                else if (p < (8.0f * scale) / 23.0f) return float3(92, 112, 0);
+                else if (p < (9.0f * scale) / 23.0f) return float3(80, 132, 0);
+                else if (p < (10.0f * scale) / 23.0f) return float3(20, 140, 0);
+                else if (p < (11.0f * scale) / 23.0f) return float3(0, 160, 40);
+                else if (p < (12.0f * scale) / 23.0f) return float3(0, 160, 120);
+                else if (p < (13.0f * scale) / 23.0f) return float3(0, 140, 148);
+                else if (p < (14.0f * scale) / 23.0f) return float3(0, 132, 192);
+                else if (p < (15.0f * scale) / 23.0f) return float3(0, 112, 200);
+                else if (p < (16.0f * scale) / 23.0f) return float3(0, 88, 208);
+                else if (p < (17.0f * scale) / 23.0f) return float3(0, 60, 232);
+                else if (p < (18.0f * scale) / 23.0f) return float3(0, 40, 252);
+                else if (p < (19.0f * scale) / 23.0f) return float3(80, 80, 252);
+                else if (p < (20.0f * scale) / 23.0f) return float3(124, 124, 252);
+                else if (p < (21.0f * scale) / 23.0f) return float3(172, 172, 252);
+                else if (p >= (21.0f * scale) / 23.0f) return float3(252, 252, 252);
+                else return float3(0, 0, 0);
+            }
+
+            float4 wfNormBGRA(float r, float g, float b)
+            {
+                return float4(r / 255.0f, g / 255.0f, b / 255.0f, 1.0f);
+            }
+
+            // Matches CPU #289 quirk for LinLog/LinRad/LinAuto: row[0]=R, row[2]=B in
+            // BGRA memory means Blue channel = R intensity, Red channel = B intensity.
+            float4 wfNormReversedRGB(float r, float g, float b)
+            {
+                return float4(b / 255.0f, g / 255.0f, r / 255.0f, 1.0f);
+            }
+
+            float4 ps_wf_colour(WFCOLOUROUT i) : SV_Target
+            {
+                int nCols = (int)CB_Bins.x;
+                int decim = (int)CB_Bins.y;
+                int W = (int)CB_Bins.z;
+                int scheme = (int)CB_Bins.w;
+                if (decim < 1) decim = 1;
+
+                int px = (int)i.pos.x;
+                // Trailing pixels past nDecimatedWidth*decim stay zeroed (alpha 0) on CPU.
+                if (px >= nCols * decim) return float4(0, 0, 0, 0);
+
+                int bin = px / decim;
+                float v = WfBinsTex.Load(int3(bin, 0, 0)).r;
+                float low = CB_Levels.x;
+                float high = CB_Levels.y;
+                float cor = CB_Levels.z;
+                int gradLast = (int)CB_Levels.w;
+                float range = high - low;
+
+                if (scheme == 8) // Custom
+                {
+                    int perc;
+                    if (v <= low) perc = 0;
+                    else if (v >= high) perc = gradLast;
+                    else
+                    {
+                        float overall_percent = (v - low) / range;
+                        perc = (int)(overall_percent * (float)gradLast);
+                        if (perc < 0) perc = 0; else if (perc > gradLast) perc = gradLast;
+                    }
+                    float4 gc = WfCustomGradTex.Load(int3(perc, 0, 0));
+                    return float4(gc.r, gc.g, gc.b, 1.0f);
+                }
+                else if (scheme == 1) // enhanced
+                {
+                    float lowR = CB_LowColor.x, lowG = CB_LowColor.y, lowB = CB_LowColor.z;
+                    if (v <= low) return wfNormBGRA(lowR, lowG, lowB);
+                    else if (v >= high) return wfNormBGRA(192, 124, 255);
+                    float offset = v - low;
+                    float overall_percent = offset / range;
+                    float r, g, b;
+                    if (overall_percent < (2.0f / 9.0f))
+                    {
+                        float local_percent = overall_percent / (2.0f / 9.0f);
+                        r = (int)((1.0f - local_percent) * lowR);
+                        g = (int)((1.0f - local_percent) * lowG);
+                        b = (int)(lowB + local_percent * (255.0f - lowB));
+                    }
+                    else if (overall_percent < (3.0f / 9.0f))
+                    {
+                        float local_percent = (overall_percent - (2.0f / 9.0f)) / (1.0f / 9.0f);
+                        r = 0; g = (int)(local_percent * 255.0f); b = 255;
+                    }
+                    else if (overall_percent < (4.0f / 9.0f))
+                    {
+                        float local_percent = (overall_percent - (3.0f / 9.0f)) / (1.0f / 9.0f);
+                        r = 0; g = 255; b = (int)((1.0f - local_percent) * 255.0f);
+                    }
+                    else if (overall_percent < (5.0f / 9.0f))
+                    {
+                        float local_percent = (overall_percent - (4.0f / 9.0f)) / (1.0f / 9.0f);
+                        r = (int)(local_percent * 255.0f); g = 255; b = 0;
+                    }
+                    else if (overall_percent < (7.0f / 9.0f))
+                    {
+                        float local_percent = (overall_percent - (5.0f / 9.0f)) / (2.0f / 9.0f);
+                        r = 255; g = (int)((1.0f - local_percent) * 255.0f); b = 0;
+                    }
+                    else if (overall_percent < (8.0f / 9.0f))
+                    {
+                        float local_percent = (overall_percent - (7.0f / 9.0f)) / (1.0f / 9.0f);
+                        r = 255; g = 0; b = (int)(local_percent * 255.0f);
+                    }
+                    else
+                    {
+                        float local_percent = (overall_percent - (8.0f / 9.0f)) / (1.0f / 9.0f);
+                        r = (int)((0.75f + 0.25f * (1.0f - local_percent)) * 255.0f);
+                        g = (int)(local_percent * 255.0f * 0.5f);
+                        b = 255;
+                    }
+                    return wfNormBGRA(r, g, b);
+                }
+                else if (scheme == 2) // SPECTRAN
+                {
+                    if (v <= low) return wfNormBGRA(0, 0, 0);
+                    else if (v >= high) return wfNormBGRA(240, 240, 240);
+                    float offset = v - low;
+                    float local_percent = (100.0f * offset) / range;
+                    float r = 0, g = 0, b = 0;
+                    if (local_percent < 51.0f)
+                    {
+                        r = 0; g = 0; b = (int)local_percent * 5;
+                    }
+                    else if (local_percent < 66.0f)
+                    {
+                        r = (int)(local_percent - 50.0f) * 2; g = r; b = 255;
+                    }
+                    else if (local_percent < 77.0f)
+                    {
+                        r = (int)(local_percent - 50.0f) * 3; g = r; b = 255;
+                    }
+                    else if (local_percent < 88.0f)
+                    {
+                        r = (int)(local_percent - 50.0f) * 4; g = r; b = 255;
+                    }
+                    else if (local_percent < 99.0f)
+                    {
+                        r = (int)(local_percent - 50.0f) * 5; g = r; b = 255;
+                    }
+                    else
+                    {
+                        // CPU carries previous pixel's RGB in [99,100); use its boundary value.
+                        r = 245; g = 245; b = 255;
+                    }
+                    return wfNormBGRA(r, g, b);
+                }
+                else if (scheme == 3) // BLACKWHITE
+                {
+                    if (v <= low) return wfNormBGRA(0, 0, 0);
+                    else if (v >= high) return wfNormBGRA(255, 255, 255);
+                    float local_percent = (100.0f * (v - low)) / range;
+                    float val = (int)((local_percent / 100.0f) * 255.0f);
+                    return wfNormBGRA(val, val, val);
+                }
+                else if (scheme == 4) // LinLog
+                {
+                    if (v <= low) return wfNormReversedRGB(0, 0, 0);
+                    else if (v >= high) return wfNormReversedRGB(252, 252, 252);
+                    float offset = v - low + cor;
+                    float overall_percent = (1024.0f * offset) / range;
+                    if (overall_percent == 0.0f) overall_percent = 0.001f;
+                    float log_fract = 3.01029992f; // (float)Math.Log10(1024.0), bit-exact with CPU
+                    float lp = log10(overall_percent);
+                    float3 c = wfPalette23(lp, log_fract);
+                    return wfNormReversedRGB(c.x, c.y, c.z);
+                }
+                else if (scheme == 5) // LinRad
+                {
+                    if (v <= low) return wfNormReversedRGB(0, 0, 0);
+                    else if (v >= high) return wfNormReversedRGB(252, 252, 252);
+                    float offset = v - low + cor;
+                    float overall_percent = offset / range;
+                    float3 c = wfPalette23(overall_percent, 1.0f);
+                    return wfNormReversedRGB(c.x, c.y, c.z);
+                }
+                else // scheme == 6: LinAuto
+                {
+                    float dmin = CB_Auto.x - 5.0f;
+                    float dmax = CB_Auto.y;
+                    if (v <= dmin) return wfNormReversedRGB(0, 0, 0);
+                    else if (v >= dmax) return wfNormReversedRGB(252, 252, 252);
+                    float rangeA = dmax - dmin;
+                    float offsetA = v - dmin;
+                    float overall_percent = offsetA / rangeA;
+                    float3 c = wfPalette23(overall_percent, 1.0f);
+                    return wfNormReversedRGB(c.x, c.y, c.z);
+                }
+            }
+            ";
+
+        private static bool BuildWaterfallColourPipeline(ID3D11Device device)
+        {
+            if (_wfColourShadersBuilt && _wfColourDeferred != null) return true;
+            if (_wfColourShadersBuilt || _wfColourDeferred != null) ReleaseWaterfallColourDeviceObjects();
+            try
+            {
+                byte[] vsBytes = Vortice.D3DCompiler.Compiler.Compile(WF_COLOUR_HLSL, "vs_wf_colour", "waterfallcolour.hlsl", "vs_4_0",
+                    Vortice.D3DCompiler.ShaderFlags.None, Vortice.D3DCompiler.EffectFlags.None).ToArray();
+                byte[] psBytes = Vortice.D3DCompiler.Compiler.Compile(WF_COLOUR_HLSL, "ps_wf_colour", "waterfallcolour.hlsl", "ps_4_0",
+                    Vortice.D3DCompiler.ShaderFlags.None, Vortice.D3DCompiler.EffectFlags.None).ToArray();
+
+                _wfColourDeferred = device.CreateDeferredContext();
+                _wfColourVS = device.CreateVertexShader(vsBytes, null);
+                _wfColourPS = device.CreatePixelShader(psBytes);
+                _wfColourCB = device.CreateBuffer(new BufferDescription(64, BindFlags.ConstantBuffer, ResourceUsage.Default, CpuAccessFlags.None));
+                _wfColourRS = device.CreateRasterizerState(new RasterizerDescription(CullMode.None, Vortice.Direct3D11.FillMode.Solid)
+                {
+                    ScissorEnable = true,
+                });
+
+                _wfColourShadersBuilt = true;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Common.LogString("GPU waterfall colour: pipeline build failed - latching off: " + e);
+                ReleaseWaterfallColourDeviceObjects();
+                return false;
+            }
+        }
+
+        private static bool EnsureWaterfallColourResources(ID3D11Device device, int slot, int width, int binsWidth, int gradWidth)
+        {
+            ref WfColourResources c = ref _wfColourRes[slot];
+            bool gradNeeded = gradWidth > 0;
+            bool gradOk = !gradNeeded || (c.CustomGradTex != null && c.CustomGradSRV != null);
+            if (c.BinsTex != null && c.BinsSRV != null && c.BinsWidth == binsWidth &&
+                c.RowColourTex != null && c.RowColourRTV != null && c.Width == width && gradOk)
+            {
+                return true;
+            }
+
+            try
+            {
+                ReleaseWaterfallColourSlot(ref c);
+
+                c.BinsTex = device.CreateTexture2D(new Texture2DDescription()
+                {
+                    Width = (uint)binsWidth,
+                    Height = 1,
+                    MipLevels = 1,
+                    ArraySize = 1,
+                    Format = Format.R32_Float,
+                    SampleDescription = new SampleDescription(1, 0),
+                    Usage = ResourceUsage.Default,
+                    BindFlags = BindFlags.ShaderResource,
+                });
+                c.BinsSRV = device.CreateShaderResourceView(c.BinsTex);
+                c.BinsWidth = binsWidth;
+
+                c.RowColourTex = device.CreateTexture2D(new Texture2DDescription()
+                {
+                    Width = (uint)width,
+                    Height = 1,
+                    MipLevels = 1,
+                    ArraySize = 1,
+                    Format = Format.B8G8R8A8_UNorm,
+                    SampleDescription = new SampleDescription(1, 0),
+                    Usage = ResourceUsage.Default,
+                    BindFlags = BindFlags.RenderTarget,
+                });
+                c.RowColourRTV = device.CreateRenderTargetView(c.RowColourTex);
+                c.Width = width;
+
+                if (gradNeeded)
+                {
+                    c.CustomGradTex = device.CreateTexture2D(new Texture2DDescription()
+                    {
+                        Width = (uint)gradWidth,
+                        Height = 1,
+                        MipLevels = 1,
+                        ArraySize = 1,
+                        Format = Format.R8G8B8A8_UNorm,
+                        SampleDescription = new SampleDescription(1, 0),
+                        Usage = ResourceUsage.Default,
+                        BindFlags = BindFlags.ShaderResource,
+                    });
+                    c.CustomGradSRV = device.CreateShaderResourceView(c.CustomGradTex);
+                }
+                return true;
+            }
+            catch (Exception e)
+            {
+                Common.LogString("GPU waterfall colour: resource build failed - latching off: " + e);
+                ReleaseWaterfallColourSlot(ref c);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Colours one raw dBm row on the GPU and writes it into ring row Head, skipping
+        /// the CPU per-bin colour switch and decimation replication. Returns false on
+        /// unsupported scheme, guard mismatch or failure (latching colour offload off for
+        /// this device on exception); caller then runs the unchanged CPU colour switch and
+        /// WaterfallMeshCommitLine / D2D bitmap path for that line. Ring Head/ValidRows/
+        /// CumAnchor bookkeeping only advances after GPU submission succeeds.
+        /// </summary>
+        private static bool WaterfallMeshCommitRawRow(int rx, ColorScheme cScheme, float[] bins, int nDecimatedWidth,
+            int decimation, int W, float lowThreshold, float highThreshold, Color lowColor,
+            float minYW3sz, float maxY, Color[] gradCols, bool gradOk,
+            int paneRows, bool addRow, int shiftPixels, bool clearExisting)
+        {
+            if (!WfMeshArmed || _wfColourFailed || _device == null || _d2dRenderTarget == null) return false;
+            if (!WfSchemeSupportedOnGpuColour(cScheme)) return false;
+            if (cScheme == ColorScheme.Custom && (!gradOk || gradCols == null || gradCols.Length != WaterfallGradSteps)) return false;
+            if (bins == null || bins.Length < nDecimatedWidth || nDecimatedWidth <= 0 || W <= 0 || decimation < 1 || paneRows <= 0) return false;
+
+            int slot = rx == 2 ? 1 : 0;
+            try
+            {
+                if (!BuildWaterfallColourPipeline(_device))
+                {
+                    _wfColourFailed = true;
+                    return false;
+                }
+                if (!BuildWaterfallPipeline(_device))
+                {
+                    SetOwns(rx, false);
+                    return false;
+                }
+
+                ref WfRingState r = ref _wf[slot];
+                if (!EnsureWaterfallRing(_device, slot, W, Math.Max(2, paneRows)))
+                {
+                    SetOwns(rx, false);
+                    return false;
+                }
+
+                double nextCumAnchor = clearExisting ? 0.0 : r.CumAnchor + shiftPixels;
+
+                // Hold frames: no new ring row written; only anchor/clear bookkeeping advances.
+                if (!addRow)
+                {
+                    if (clearExisting) r.ValidRows = 0;
+                    r.CumAnchor = nextCumAnchor;
+                    return r.MeshOwnsPane;
+                }
+
+                int gradWidth = cScheme == ColorScheme.Custom ? gradCols.Length : 0;
+                if (!EnsureWaterfallColourResources(_device, slot, W, nDecimatedWidth, gradWidth))
+                {
+                    throw new InvalidOperationException("waterfall colour resource creation failed");
+                }
+
+                WfColourResources c = _wfColourRes[slot];
+                ID3D11DeviceContext dc = _wfColourDeferred;
+
+                unsafe
+                {
+                    fixed (float* pBins = bins)
+                    {
+                        dc.UpdateSubresource((ID3D11Resource)c.BinsTex, 0u, null, (IntPtr)pBins,
+                            (uint)(nDecimatedWidth * sizeof(float)), 0u);
+                    }
+
+                    if (cScheme == ColorScheme.Custom)
+                    {
+                        if (_wfCustomGradBytes == null || _wfCustomGradBytes.Length != gradWidth * 4)
+                            _wfCustomGradBytes = new byte[gradWidth * 4];
+                        byte[] gbuf = _wfCustomGradBytes;
+                        for (int p = 0; p < gradWidth; p++)
+                        {
+                            Color gc = gradCols[p];
+                            int o = p * 4;
+                            gbuf[o] = gc.R;
+                            gbuf[o + 1] = gc.G;
+                            gbuf[o + 2] = gc.B;
+                            gbuf[o + 3] = 255;
+                        }
+                        fixed (byte* pGrad = gbuf)
+                        {
+                            dc.UpdateSubresource((ID3D11Resource)c.CustomGradTex, 0u, null, (IntPtr)pGrad,
+                                (uint)(gradWidth * 4), 0u);
+                        }
+                    }
+                }
+
+                float cor = cScheme == ColorScheme.LinLog ? LinLogCor : (cScheme == ColorScheme.LinRad ? LinCor : 0f);
+                var cb = new WfColourConstants
+                {
+                    Bins = new Vector4(nDecimatedWidth, decimation, W, (int)cScheme),
+                    Levels = new Vector4(lowThreshold, highThreshold, cor, gradWidth > 0 ? gradWidth - 1 : 0),
+                    Auto = new Vector4(minYW3sz, maxY, 0f, 0f),
+                    LowColour = new Vector4(lowColor.R, lowColor.G, lowColor.B, 255f),
+                };
+                dc.UpdateSubresource(in cb, _wfColourCB, 0u, 0u, 0u, null);
+
+                dc.OMSetRenderTargets(new[] { c.RowColourRTV }, null);
+                // Default opaque blend state (BlendEnable=false, WriteMask=All). Note that
+                // Vortice's parameterless new BlendDescription() defaults to WriteMask=None.
+                dc.OMSetBlendState(null);
+                dc.RSSetState(_wfColourRS);
+                dc.RSSetScissorRects(new[] { new Vortice.RawRect(0, 0, W, 1) });
+                dc.RSSetViewport(new Viewport(0f, 0f, W, 1f));
+                dc.IASetInputLayout(null);
+                dc.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+                dc.VSSetShader(_wfColourVS);
+                dc.PSSetShader(_wfColourPS);
+                dc.VSSetConstantBuffer(0, _wfColourCB);
+                dc.PSSetConstantBuffer(0, _wfColourCB);
+                dc.PSSetShaderResource(0, c.BinsSRV);
+                dc.PSSetShaderResource(1, c.CustomGradSRV);
+                dc.Draw(3, 0);
+
+                int ringRow = r.Head;
+                dc.CopySubresourceRegion((ID3D11Resource)r.RowsTex, 0, 0u, (uint)ringRow, 0u, (ID3D11Resource)c.RowColourTex, 0, null);
+
+                using (ID3D11CommandList batch = dc.FinishCommandList(false))
+                {
+                    _device.ImmediateContext.ExecuteCommandList(batch, (SharpGen.Runtime.RawBool)true);
+                }
+
+                UploadAnchor(_device.ImmediateContext, ref r, (float)nextCumAnchor, ringRow);
+
+                r.CumAnchor = nextCumAnchor;
+                r.Head = (r.Head + 1) % r.Rows;
+                if (r.ValidRows < r.Rows) r.ValidRows++;
+                r.MeshOwnsPane = true;
+
+                if (!_wfColourLoggedActive)
+                {
+                    _wfColourLoggedActive = true;
+                    Common.LogString("GPU waterfall colour active (raw dBm rows coloured on GPU into ring)");
+                    Common.MeshDiagLog("GPU waterfall colour active");
+                }
+                return true;
+            }
+            catch (Exception e)
+            {
+                Common.LogString("GPU waterfall colour: commit failed - latching colour offload off, falling back to CPU colours: " + e);
+                Common.MeshDiagLog("GPU waterfall colour: commit failed - falling back : " + e.Message);
+                ReleaseWaterfallColourDeviceObjects();
+                _wfColourFailed = true;
+                return false;
+            }
         }
 
         #endregion

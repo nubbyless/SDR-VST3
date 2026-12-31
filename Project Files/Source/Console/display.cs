@@ -8724,7 +8724,7 @@ namespace Thetis
 
                     byte nbBitmapAlpaha = 255;
                     int pixel_size = 4;
-                    byte[] row = new byte[W * pixel_size];
+                    byte[] row = null;
 
                     ID2D1Bitmap waterfallBitmap;
                     ID2D1Bitmap topPixels = null;
@@ -8746,12 +8746,43 @@ namespace Thetis
                         waterfallBitmap = _waterfall_bmp2_dx2d;
                     }
 
-                    // Tier 3 GPU mesh waterfall: when armed, hand the freshly coloured
-                    // row to the GPU ring instead of the D2D bitmap scroll. Decided
-                    // AFTER the colour switch below fills 'row'; the temp-bitmap work
-                    // that used to sit above the switch moved into the D2D branch next
-                    // to the scroll it serves.
                     bool bMeshCommit = false;
+
+                    // Phase 3 GPU colour offload: colour raw dBm bins in the pixel shader and
+                    // write straight into ring row Head, keeping baked per-row colours in the
+                    // ring so RenderGpuWaterfall stays unchanged. On any guard decline or
+                    // failure (latched per device on failure) bMeshCommit stays false and the
+                    // unchanged CPU colour switch + decimation fill + commit runs below.
+                    bool stopWaterfallOnTxForColour = (rx == 1 && m_bStopRX1WaterfallOnTX && local_mox) ||
+                                                      (rx == 2 && m_bStopRX2WaterfallOnTX && local_mox);
+                    if (WfMeshArmed && (!stopWaterfallOnTxForColour || clearExistingBitmap) && WfSchemeSupportedOnGpuColour(cScheme))
+                    {
+                        if (WfSchemeComputesWaterfallMinimum(cScheme, local_mox, rx))
+                        {
+                            for (int i = 0; i < nDecimatedWidth; i++)
+                            {
+                                float vMin = dataCopy[i] + fOffset;
+                                if (waterfall_minimum > vMin) waterfall_minimum = vMin;
+                            }
+                        }
+
+                        Color[] gradCols = null;
+                        bool gradOk = false;
+                        if (cScheme == ColorScheme.Custom)
+                        {
+                            if (local_mox) { gradCols = _tx_waterfall_grad; gradOk = _tx_waterfall_grad_ok; }
+                            else if (rx == 1) { gradCols = _rx1_waterfall_grad; gradOk = _rx1_waterfall_grad_ok; }
+                            else { gradCols = _rx2_waterfall_grad; gradOk = _rx2_waterfall_grad_ok; }
+                        }
+
+                        bMeshCommit = WaterfallMeshCommitRawRow(rx, cScheme, waterfall_data, nDecimatedWidth,
+                            m_nDecimation, W, low_threshold, high_threshold, low_color, local_min_y_w3sz, local_max_y,
+                            gradCols, gradOk, H - 20, addRow, horizontalShiftPixels, clearExistingBitmap);
+                    }
+
+                    if (!bMeshCommit)
+                    {
+                        row = new byte[W * pixel_size];
 
                     #region colours
                     switch (cScheme)
@@ -9665,18 +9696,19 @@ namespace Thetis
                             row[((i * m_nDecimation) + j) * pixel_size + 3] = row[(i * m_nDecimation) * pixel_size + 3];
                         }
                     }
+                    }
 
                     bool stopWaterfallOnTx = (rx == 1 && m_bStopRX1WaterfallOnTX && local_mox) ||
                                              (rx == 2 && m_bStopRX2WaterfallOnTX && local_mox);
 
                     int preservedBitmapHeight = (int)waterfallBitmap.Size.Height - (addRow ? 1 : 0);
 
-                    // Tier 3 GPU mesh waterfall: give the GPU ring the line first
-                    // (hold frames are handled internally once it owns the pane; a
-                    // width-change clear is honoured even during TX-stop, matching
-                    // the D2D order). Fall through to the legacy bitmap work when it
-                    // declines or is disarmed.
-                    if (WfMeshArmed && (!stopWaterfallOnTx || clearExistingBitmap))
+                    // Tier 3 GPU mesh waterfall: give the GPU ring the line first when the
+                    // raw-row colour pass did not already commit it (hold frames are handled
+                    // internally once it owns the pane; a width-change clear is honoured even
+                    // during TX-stop, matching the D2D order). Fall through to the legacy
+                    // bitmap work when it declines or is disarmed.
+                    if (!bMeshCommit && WfMeshArmed && (!stopWaterfallOnTx || clearExistingBitmap))
                     {
                         bMeshCommit = WaterfallMeshCommitLine(rx, row, H - 20, addRow, horizontalShiftPixels, clearExistingBitmap);
                     }

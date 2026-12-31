@@ -20235,7 +20235,10 @@ namespace Thetis
             if (initializing) return;
             Display.GpuMeshEnabled = chkGpuMesh3D.Checked;
             if (!chkGpuMesh3D.Checked)
+            {
                 Display.ResetSpectrumLayerFailureLatch();
+                Display.ResetWaterfallColourFailureLatch();
+            }
         }
 
         private void chkMeshDiagLog_CheckedChanged(object sender, EventArgs e)
