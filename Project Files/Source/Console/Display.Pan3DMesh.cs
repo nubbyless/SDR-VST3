@@ -73,13 +73,6 @@ namespace Thetis
         private static ID3D11InputLayout _meshFlatIL;
         private static ID3D11Buffer _meshAuxVB;       // dynamic, premultiplied colour verts
 
-        // scissored-clear helpers (repaint the plot strip over a pre-drawn skin image)
-        private static ID3D11VertexShader _meshClearVS;
-        private static ID3D11PixelShader _meshClearPS;
-        private static ID3D11Buffer _meshClearVB;
-        private static ID3D11Buffer _meshClearIB;
-        private static ID3D11BlendState _meshBlendOpaque;   // no blending = overwrite
-        private static ID3D11RasterizerState _meshRSScissor;
         private static float[] _meshAuxScratch;       // managed staging for _meshAuxVB
         private static int _meshRows = -1;            // built grid dimensions
         private static int _meshCols = -1;
@@ -252,18 +245,6 @@ namespace Thetis
             {
                 return i.col;
             }
-
-            // clear helpers: scissored fullscreen quad that repaints only the plot
-            // strip, so a skin background image drawn by D2D beforehand survives
-            float4 vs_clear(float2 uv : POSITION) : SV_Position
-            {
-                return float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
-            }
-
-            float4 ps_clear() : SV_Target
-            {
-                return float4(CB_Background, 1.0);
-            }
             ";
 
         #endregion
@@ -293,12 +274,6 @@ namespace Thetis
             _meshRS?.Dispose(); _meshRS = null;
             _sampPoint?.Dispose(); _sampPoint = null;
             _sampLinear?.Dispose(); _sampLinear = null;
-            _meshClearVS?.Dispose(); _meshClearVS = null;
-            _meshClearPS?.Dispose(); _meshClearPS = null;
-            _meshClearVB?.Dispose(); _meshClearVB = null;
-            _meshClearIB?.Dispose(); _meshClearIB = null;
-            _meshBlendOpaque?.Dispose(); _meshBlendOpaque = null;
-            _meshRSScissor?.Dispose(); _meshRSScissor = null;
             _meshRows = -1; _meshCols = -1;
             _meshHeightScratch = null;
             _meshAuxScratch = null;
@@ -353,14 +328,6 @@ namespace Thetis
                     Vortice.D3DCompiler.ShaderFlags.None, Vortice.D3DCompiler.EffectFlags.None).ToArray();
                 _meshPSLine = device.CreatePixelShader(psLineBytes);
 
-                // clear variants (scissored quad repaint of the plot strip)
-                byte[] cvsBytes = Vortice.D3DCompiler.Compiler.Compile(MESH_HLSL, "vs_clear", "pan3dmesh.hlsl", "vs_5_0",
-                    Vortice.D3DCompiler.ShaderFlags.None, Vortice.D3DCompiler.EffectFlags.None).ToArray();
-                byte[] cpsBytes = Vortice.D3DCompiler.Compiler.Compile(MESH_HLSL, "ps_clear", "pan3dmesh.hlsl", "ps_5_0",
-                    Vortice.D3DCompiler.ShaderFlags.None, Vortice.D3DCompiler.EffectFlags.None).ToArray();
-                _meshClearVS = device.CreateVertexShader(cvsBytes, null);
-                _meshClearPS = device.CreatePixelShader(cpsBytes);
-
                 // flat vertex-colour pipeline (grid floor / rails / walls)
                 byte[] vsFlatBytes = Vortice.D3DCompiler.Compiler.Compile(MESH_HLSL, "vs_flat", "pan3dmesh.hlsl", "vs_5_0",
                     Vortice.D3DCompiler.ShaderFlags.None, Vortice.D3DCompiler.EffectFlags.None).ToArray();
@@ -389,19 +356,6 @@ namespace Thetis
                     Vortice.Direct3D11.Filter.MinMagMipPoint, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp));
                 _sampLinear = device.CreateSamplerState(new SamplerDescription(
                     Vortice.Direct3D11.Filter.MinMagMipLinear, TextureAddressMode.Clamp, TextureAddressMode.Clamp, TextureAddressMode.Clamp));
-
-                // clear quad geometry (unit uv square) + opaque blend + scissor rasterizer
-                float[] clearVerts = new float[] { 0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f };
-                uint[] clearIdx = new uint[] { 0, 1, 2, 2, 1, 3 };
-                _meshClearVB = device.CreateBuffer(clearVerts, new BufferDescription(
-                    (uint)(clearVerts.Length * sizeof(float)), BindFlags.VertexBuffer, ResourceUsage.Immutable));
-                _meshClearIB = device.CreateBuffer(clearIdx, new BufferDescription(
-                    (uint)(clearIdx.Length * sizeof(uint)), BindFlags.IndexBuffer, ResourceUsage.Immutable));
-                _meshBlendOpaque = device.CreateBlendState(new Vortice.Direct3D11.BlendDescription());
-                Vortice.Direct3D11.RasterizerDescription rsScissor =
-                    new Vortice.Direct3D11.RasterizerDescription(CullMode.None, Vortice.Direct3D11.FillMode.Solid);
-                rsScissor.ScissorEnable = true;
-                _meshRSScissor = device.CreateRasterizerState(rsScissor);
                 _meshShadersBuilt = true;
                 return true;
             }
@@ -690,38 +644,7 @@ namespace Thetis
                 // without this every fragment is discarded (clear works regardless)
                 dc.OMSetRenderTargets(new[] { _meshRTV }, null);
 
-                if (_bitmapBackground != null)
-                {
-                    // skin image drawn by the shared backdrop step (once per frame
-                    // across all mesh passes); repaint ONLY the plot strip with a
-                    // scissored opaque quad so the 3D scene sits on flat background
-                    EnsureGpuBackdrop(dc);
-
-                    dc.RSSetState(_meshRSScissor);
-                    dc.RSSetScissorRects(new[] { new Vortice.RawRect(0, (int)_meshParams.Shift,
-                        (int)displayTargetWidth, (int)_meshParams.Shift + (int)_meshParams.PlotH) });
-                    dc.OMSetBlendState(_meshBlendOpaque);
-                    dc.VSSetShader(_meshClearVS);
-                    dc.PSSetShader(_meshClearPS);
-                    dc.VSSetConstantBuffer(0, _meshCB);   // ps_clear reads CB_Background
-                    dc.IASetVertexBuffer(0, _meshClearVB, 8, 0);
-                    dc.IASetIndexBuffer(_meshClearIB, Format.R32_UInt, 0);
-                    dc.DrawIndexed(6, 0, 0);
-
-                    // restore surface state
-                    dc.VSSetShader(_meshVS);
-                    dc.PSSetShader(_meshPS);
-                    dc.OMSetBlendState(_meshBlend);
-                    dc.RSSetState(_meshRS);
-                    dc.RSSetScissorRects(new[] { new Vortice.RawRect(0, 0,
-                        (int)displayTargetWidth, (int)displayTargetHeight) });
-                }
-                else
-                {
-                    // no skin image: the shared backdrop step full-clears to the
-                    // configured background colour (once per frame)
-                    EnsureGpuBackdrop(dc);
-                }
+                EnsureGpuBackdrop(dc);
 
                 // ---- flat pass: perspective grid floor + rails, then side walls.
                 // Drawn BEFORE the surface so rows occlude them (D2D draw order). ----
@@ -848,9 +771,14 @@ namespace Thetis
                 }
 
                 _d2dRenderTarget.BeginDraw();
+                _d2dRenderTarget.Clear(m_cDX2_display_background_clear_colour);
                 _d2dRenderTarget.DrawBitmap(_bitmapBackground,
                     new Vortice.RawRectF(rectDest.X, rectDest.Y, rectDest.Right, rectDest.Bottom),
                     1f, BitmapInterpolationMode.Linear, null);
+                if (m_bDX2_display_background_brush != null)
+                    _d2dRenderTarget.FillRectangle(
+                        new Vortice.RawRectF(rectDest.X, rectDest.Y, rectDest.Right, rectDest.Bottom),
+                        m_bDX2_display_background_brush);
                 _d2dRenderTarget.EndDraw();
             }
             catch (Exception e)
