@@ -45,7 +45,7 @@ Adds a mild plate-style reverb in a sidechained parallel path with the dry signa
 Removes sub-audio rumble, wind noise, turntable rumble, and low-frequency handling noise. Higher values remove more low end.
 
 #### 4. Noise Gate / Downward Expander
-Reduces gain during quiet passages. Use it to reduce room noise, mic hiss, or line noise between phrases. Attack controls how quickly it closes; release controls how quickly it opens.
+Reduces gain during quiet passages using a gentle 2:1 downward expander with a capped attenuation range. The defaults (-47.5 dB threshold, -10 dB range, 40.2 ms attack, 256 ms release, 208 ms hold) are tuned for speech so syllables are not chopped and the AGC does not pump. Attack controls how quickly it closes (lower = more aggressive), Release how quickly it opens, Hold bridges short pauses between words, and Range sets the maximum attenuation. For more noise reduction, lower the threshold toward the noise floor or widen Range to -18 to -24 dB while keeping a slower Attack.
 
 #### 5. AGC Leveler
 Provides slower automatic level control to keep general loudness consistent. It is not the main peak limiter. Use it for level consistency, then use the limiter for peak control.
@@ -63,7 +63,7 @@ A narrow peaking filter after the compressor. Use it for final vocal intelligibi
 Split-band sibilance control after the presence trim. Splits the signal at **Split Freq**, detects high-band level, and reduces only the high band when it exceeds **Thresh** using **Ratio**, **Attack**, and **Release**. The **GR** readout shows current gain reduction. Controls are in the De-Esser box on the right side of the Peak Limiter / Output tab.
 
 #### 10. Aural Exciter + Big Bottom
-Two independent Aphex-style enhancers, both off by default, in the **Aural Exciter + Big Bottom** box on the **FX** tab.
+Two independent Aphex-style enhancers, on by default with the **Male Speech** preset, in the **Aural Exciter + Big Bottom** box on the **FX** tab.
 
 **Aural Exciter** leaves the dry path untouched and adds a small amount of harmonically enriched signal from a tunable high-pass sidechain. **Tune** sets the sidechain corner frequency, **Drive** sets sidechain boost, **Harmonics** sets saturation amount, **Timbre** blends even and odd harmonics, **Null Fill** compensates for the presence dip near Tune, **Peaking** accents the Tune edge and boosts sidechain level, **Mix** sets the amount added back, and **Density High** emphasizes low-level harmonic detail. The dB readout shows the added harmonic level.
 
@@ -104,27 +104,27 @@ The **Metering** group shows the full combined signal path. The individual top-r
 The **Mode** control selects bandwidth and final peak-limiting behavior.
 
 - **SSB 2.5 kHz**
-  - Sets Low Cut to 120 Hz and High Cut to 2.5 kHz.
+  - Sets Low Cut to 50 Hz and High Cut to 2.5 kHz.
   - Uses symmetric final peak limiting.
 
 - **SSB 3.5 kHz**
-  - Sets Low Cut to 120 Hz and High Cut to 3.5 kHz.
+  - Sets Low Cut to 50 Hz and High Cut to 3.5 kHz.
   - Uses symmetric final peak limiting.
 
 - **SSB 4.5 kHz**
-  - Sets Low Cut to 120 Hz and High Cut to 4.5 kHz.
+  - Sets Low Cut to 50 Hz and High Cut to 4.5 kHz.
   - Uses symmetric final peak limiting.
 
 - **AM 3k / 6k RF**
-  - Sets Low Cut to 80 Hz and High Cut to 3 kHz audio.
+  - Sets Low Cut to 50 Hz and High Cut to 3 kHz audio.
   - Uses asymmetric final peak limiting and gives 6 kHz RF bandwidth.
 
 - **AM 5k / 10k RF**
-  - Sets Low Cut to 80 Hz and High Cut to 5 kHz audio.
+  - Sets Low Cut to 50 Hz and High Cut to 5 kHz audio.
   - Uses asymmetric final peak limiting and gives 10 kHz RF bandwidth.
 
 - **AM 6k / 12k RF**
-  - Sets Low Cut to 80 Hz and High Cut to 6 kHz audio.
+  - Sets Low Cut to 50 Hz and High Cut to 6 kHz audio.
   - Uses asymmetric final peak limiting and gives 12 kHz RF bandwidth.
 
 - **Custom**
@@ -139,6 +139,7 @@ Selecting an SSB or AM preset immediately updates the visible Low Cut and High C
 
 In the **FX** tab:
 
+- Reverb is enabled by default with **Medium Plate** at 15% Mix, Size 45%, Damping 40%, Width 80%.
 - The **Preset** drop-down lists the built-in **Small Plate**, **Medium Plate**, and **Bright Plate** presets plus any saved custom presets.
 - Selecting a plate preset changes the Mix, Size, Damping, and Width sliders automatically.
 - **Save Custom** prompts for a name and stores the current slider settings as a custom preset.
@@ -152,10 +153,30 @@ Custom reverb presets are stored in:
 
 In the **FX** tab's **Aural Exciter + Big Bottom** box:
 
-- The **Preset** drop-down lists **Default (Off)** plus any saved custom presets, each storing all Aural Exciter and Big Bottom controls together.
-- **Save Custom** prompts for a name and saves the current settings for both effects.
-- **Delete Custom** removes the selected custom preset.
-- **Default (Off)** resets both effects to their defaults.
+- The **Preset** drop-down lists **Default (Off)**, the built-in **Male Speech** default preset, plus any saved custom presets, each storing all Aural Exciter and Big Bottom controls together.
+- **Save Custom** prompts for a name and saves the current settings for both effects; built-in preset names cannot be overwritten.
+- **Delete Custom** removes the selected custom preset; built-in presets cannot be deleted.
+- **Default (Off)** removes the Male Speech enhancement and resets both effects to their neutral values.
+
+The built-in **Male Speech** preset is a mild starting point for broadcast voice:
+
+| Control | Setting |
+|---|---|
+| Aural Exciter | On |
+| Tune | 2800 Hz |
+| Drive | 40% (7.2 dB internal) |
+| Harmonics | 35% |
+| Timbre | 35% |
+| Null Fill | 55% |
+| Peaking | 15% |
+| Mix | 12% |
+| Density High | Off |
+| Big Bottom | On |
+| Tune | 105 Hz |
+| Drive | 33% (4.0 dB internal) |
+| Mix | 25% |
+| AutoTrace | On |
+| Phase | Off |
 
 Custom enhancer presets are stored in:
 
@@ -245,7 +266,7 @@ Meter bars hold the highest recent level briefly and fall slowly; numeric readou
   - Freq: Center frequency.
   - Gain: Boost or cut amount in dB.
   - Q: Bandwidth from 0.025 to 40; higher Q is narrower.
-- **Enable High Pass / Enable Low Pass**: Independent filters below the seven EQ bands, each with On, Freq, and Q. Both are disabled by default at 80 Hz / Q 0.707 (high pass) and 12 kHz / Q 0.707 (low pass). The high pass runs before the peaking bands; the low pass runs after them. The graph marks their frequencies with pink **H** and purple **L** dots.
+- **Enable High Pass / Enable Low Pass**: Independent filters below the seven EQ bands, each with On, Freq, and Q. Both are enabled by default at 39 Hz / Q 0.675 (high pass) and 16.6 kHz / Q 0.882 (low pass). The high pass runs before the peaking bands; the low pass runs after them. The graph marks their frequencies with pink **H** and purple **L** dots.
 
 Typical use: High Pass for rumble control, bands 1-7 for tonal shaping, and Low Pass for final occupied-bandwidth control.
 
@@ -307,15 +328,15 @@ Use low Mix values for broadcast voice. Reverb should add space without reducing
 
 **Aural Exciter + Big Bottom box**
 
-- **Preset**: Selects **Default (Off)** or a saved custom preset storing both effects together.
+- **Preset**: Selects **Default (Off)**, the built-in **Male Speech** default preset, or a saved custom preset storing both effects together.
 - **Save Custom / Delete Custom**: Saves or deletes a custom enhancer preset.
 - **Aural Exciter** enable toggle (EX): Turns the harmonic exciter on or off.
 - **Tune**: Sidechain high-pass corner frequency (700 Hz to 7 kHz).
 - **Drive**: Sidechain boost (0 to 100%, mapping to 0 to 18 dB internally).
 - **Harmonics**: Saturation amount for generated harmonics.
-- **Timbre**: Blends even and odd harmonics (0% even, 100% odd; default 50%).
-- **Null Fill**: Fills the presence dip near Tune (0% deepest dip, 100% filled/boosted; default 50%).
-- **Peaking**: Accents the Tune edge and adds up to +6 dB of sidechain boost (default 25%).
+- **Timbre**: Blends even and odd harmonics (0% even, 100% odd; Male Speech default 35%).
+- **Null Fill**: Fills the presence dip near Tune (0% deepest dip, 100% filled/boosted; Male Speech default 55%).
+- **Peaking**: Accents the Tune edge and adds up to +6 dB of sidechain boost (Male Speech default 15%).
 - **Mix**: Amount of harmonic signal added back.
 - **Density High**: Emphasizes low-level harmonic detail.
 - **Big Bottom** enable toggle (BB): Turns the bass enhancer on or off.
@@ -325,7 +346,7 @@ Use low Mix values for broadcast voice. Reverb should add space without reducing
 - **AutoTrace**: Adapts the compression threshold to program level.
 - **Phase**: Changes the phase relationship of the added low band.
 
-Both effects are off by default. Use modest Mix settings to add presence and bass weight without hurting intelligibility or raising peak levels.
+Both effects are on by default with the Male Speech preset (Exciter Mix 12%, Big Bottom Mix 25%). Use modest Mix settings to add presence and bass weight without hurting intelligibility or raising peak levels.
 
 ---
 
