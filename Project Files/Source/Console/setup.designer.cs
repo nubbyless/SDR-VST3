@@ -2826,6 +2826,8 @@
             this.chkRADAERX2 = new System.Windows.Forms.CheckBoxTS();
             this.cmbRX1RADEVersion = new System.Windows.Forms.ComboBoxTS();
             this.cmbRX2RADEVersion = new System.Windows.Forms.ComboBoxTS();
+            this.lblRX1RADEVersion = new System.Windows.Forms.LabelTS();
+            this.lblRX2RADEVersion = new System.Windows.Forms.LabelTS();
             this.chkRADAEReportingRX2 = new System.Windows.Forms.CheckBoxTS();
             this.lblRadaeRxLevelRX2 = new System.Windows.Forms.LabelTS();
             this.udRadaeRxLevelRX2 = new System.Windows.Forms.NumericUpDownTS();
@@ -46101,8 +46103,6 @@
             this.tpDSPRADE.Controls.Add(this.chkTXMeasure);
             // this.tpDSPRADE.Controls.Add(this.chkRX2Measure);
             // this.tpDSPRADE.Controls.Add(this.chkRADAERX2);
-            this.tpDSPRADE.Controls.Add(this.cmbRX1RADEVersion);
-            this.tpDSPRADE.Controls.Add(this.cmbRX2RADEVersion);
             // this.tpDSPRADE.Controls.Add(this.chkRADAEReportingRX2);
             // this.tpDSPRADE.Controls.Add(this.lblRadaeRxLevelRX2);
             // this.tpDSPRADE.Controls.Add(this.udRadaeRxLevelRX2);
@@ -46162,7 +46162,7 @@
             // 
             this.cmbRX1RADEVersion.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbRX1RADEVersion.Items.AddRange(new object[] { "V1", "V2" });
-            this.cmbRX1RADEVersion.Location = new System.Drawing.Point(155, 31);
+            this.cmbRX1RADEVersion.Location = new System.Drawing.Point(186, 17);
             this.cmbRX1RADEVersion.Name = "cmbRX1RADEVersion";
             this.cmbRX1RADEVersion.Size = new System.Drawing.Size(55, 21);
             this.cmbRX1RADEVersion.TabIndex = 61;
@@ -46174,13 +46174,29 @@
             // 
             this.cmbRX2RADEVersion.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbRX2RADEVersion.Items.AddRange(new object[] { "V1", "V2" });
-            this.cmbRX2RADEVersion.Location = new System.Drawing.Point(515, 31);
+            this.cmbRX2RADEVersion.Location = new System.Drawing.Point(186, 21);
             this.cmbRX2RADEVersion.Name = "cmbRX2RADEVersion";
             this.cmbRX2RADEVersion.Size = new System.Drawing.Size(55, 21);
             this.cmbRX2RADEVersion.TabIndex = 62;
             this.cmbRX2RADEVersion.Text = "V1";
             this.toolTip1.SetToolTip(this.cmbRX2RADEVersion, "Select the RADE version");
             this.cmbRX2RADEVersion.SelectedIndexChanged += new System.EventHandler(this.cmbRX2RADEVersion_SelectedIndexChanged);
+            // 
+            // lblRX1RADEVersion
+            // 
+            this.lblRX1RADEVersion.AutoSize = true;
+            this.lblRX1RADEVersion.Location = new System.Drawing.Point(135, 20);
+            this.lblRX1RADEVersion.Name = "lblRX1RADEVersion";
+            this.lblRX1RADEVersion.TabIndex = 60;
+            this.lblRX1RADEVersion.Text = "Version:";
+            // 
+            // lblRX2RADEVersion
+            // 
+            this.lblRX2RADEVersion.AutoSize = true;
+            this.lblRX2RADEVersion.Location = new System.Drawing.Point(135, 24);
+            this.lblRX2RADEVersion.Name = "lblRX2RADEVersion";
+            this.lblRX2RADEVersion.TabIndex = 60;
+            this.lblRX2RADEVersion.Text = "Version:";
             // 
             // lblRadaeReporterCallsign
             // 
@@ -46533,6 +46549,8 @@
             this.grpRadeRx2.Controls.Add(this.udRadaeRxLevelRX2);
             this.grpRadeRx2.Controls.Add(this.lblRadaeRxAFGainRX2);
             this.grpRadeRx2.Controls.Add(this.udRadaeRxAFGainRX2);
+            this.grpRadeRx2.Controls.Add(this.lblRX2RADEVersion);
+            this.grpRadeRx2.Controls.Add(this.cmbRX2RADEVersion);
             this.grpRadeRx2.Location = new System.Drawing.Point(365, 5);
             this.grpRadeRx2.Name = "grpRadeRx2";
             this.grpRadeRx2.Size = new System.Drawing.Size(255, 155);
@@ -46551,6 +46569,8 @@
             this.grpRadeRx1.Controls.Add(this.udRadaeRxLevel);
             this.grpRadeRx1.Controls.Add(this.lblRadaeRxAFGain);
             this.grpRadeRx1.Controls.Add(this.udRadaeRxAFGain);
+            this.grpRadeRx1.Controls.Add(this.lblRX1RADEVersion);
+            this.grpRadeRx1.Controls.Add(this.cmbRX1RADEVersion);
             this.grpRadeRx1.Location = new System.Drawing.Point(5, 5);
             this.grpRadeRx1.Name = "grpRadeRx1";
             this.grpRadeRx1.Size = new System.Drawing.Size(345, 159);
@@ -76309,6 +76329,8 @@
         private CheckBoxTS chkRADAERX2;
         private ComboBoxTS cmbRX1RADEVersion;
         private ComboBoxTS cmbRX2RADEVersion;
+        private System.Windows.Forms.LabelTS lblRX1RADEVersion;
+        private System.Windows.Forms.LabelTS lblRX2RADEVersion;
         private CheckBoxTS chkRADAEReportingRX2;
         private LabelTS    lblRadaeRxLevelRX2;
         private NumericUpDownTS udRadaeRxLevelRX2;
