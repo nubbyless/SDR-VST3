@@ -3574,7 +3574,7 @@ namespace Thetis
                     if (_d2dDeviceContext != null) _d2dDeviceContext.Target = null;
 
                     releaseGlowLayer();
-                    ReleaseGpuMeshDeviceObjects();
+                    ReleaseGpuMeshObjects();
                     ReleaseWaterfallMeshObjects();
                     ReleaseSpectrumLayerObjects();
                     _backBufferBitmap?.Dispose();
@@ -3971,7 +3971,7 @@ namespace Thetis
             if (_d2dDeviceContext != null) _d2dDeviceContext.Target = null;
 
             releaseGlowLayer();
-            ReleaseGpuMeshDeviceObjects();
+            ReleaseGpuMeshObjects();
             ReleaseWaterfallMeshObjects();
             ReleaseSpectrumLayerObjects();
             _backBufferBitmap?.Dispose();

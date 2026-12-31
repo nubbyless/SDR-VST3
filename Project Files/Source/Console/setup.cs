@@ -20238,6 +20238,8 @@ namespace Thetis
             {
                 Display.ResetSpectrumLayerFailureLatch();
                 Display.ResetWaterfallColourFailureLatch();
+                Display.ResetMesh3DFailureLatch();
+                Display.ResetWaterfallMeshFailureLatch();
             }
         }
 

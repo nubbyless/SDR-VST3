@@ -52,6 +52,7 @@ namespace Thetis
         private const int WfSlotCount = 2;   // index 0 = rx1, index 1 = rx2
 
         private static bool _wfShadersBuilt;
+        private static bool _wfMeshFailed;
         private static ID3D11VertexShader _wfVS;
         private static ID3D11PixelShader _wfPS;
         private static ID3D11InputLayout _wfIL;
@@ -96,7 +97,7 @@ namespace Thetis
         /// Force-CPU / WARP sessions never arm any mesh path.</summary>
         private static bool WfMeshArmed
         {
-            get { return GpuMeshEnabled && m_eRenderPath == DXRenderPath.Hardware && _device != null && _bDX2Setup; }
+            get { return GpuMeshEnabled && !_wfMeshFailed && m_eRenderPath == DXRenderPath.Hardware && _device != null && _bDX2Setup; }
         }
 
         /// <summary>True while the GPU ring owns presentation of this rx's pane (the
@@ -187,9 +188,8 @@ namespace Thetis
 
         #region GPU waterfall mesh implementation
 
-        private static void ReleaseWaterfallMeshObjects()
+        private static void ReleaseWaterfallMeshDeviceObjects()
         {
-            ReleaseWaterfallColourObjects();
             for (int i = 0; i < WfSlotCount; i++) ReleaseWaterfallRing(ref _wf[i]);
             _wfIL?.Dispose(); _wfIL = null;
             _wfVS?.Dispose(); _wfVS = null;
@@ -201,6 +201,27 @@ namespace Thetis
             _wfRS?.Dispose(); _wfRS = null;
             _wfSampPoint?.Dispose(); _wfSampPoint = null;
             _wfShadersBuilt = false;
+        }
+
+        private static void ReleaseWaterfallMeshObjects()
+        {
+            ReleaseWaterfallMeshDeviceObjects();
+            ReleaseWaterfallColourObjects();
+            _wfMeshFailed = false;
+        }
+
+        internal static void ResetWaterfallMeshFailureLatch()
+        {
+            _wfMeshFailed = false;
+        }
+
+        private static void LatchWaterfallMeshFailure(string detail)
+        {
+            if (_wfMeshFailed) return;
+            ReleaseWaterfallMeshDeviceObjects();
+            ClearWaterfallPaneCaptures();
+            _wfMeshFailed = true;
+            Common.LogString("GPU waterfall mesh: " + detail + " - latching off until GPU mesh toggle or DX re-init, using D2D waterfall");
         }
 
         private static void ReleaseWaterfallRing(ref WfRingState r)
@@ -221,6 +242,7 @@ namespace Thetis
 
         private static bool BuildWaterfallPipeline(ID3D11Device device)
         {
+            if (_wfMeshFailed) return false;
             if (_wfShadersBuilt) return true;
             try
             {
@@ -254,7 +276,7 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU waterfall mesh: pipeline build failed - " + e.Message);
-                ReleaseWaterfallMeshObjects();
+                LatchWaterfallMeshFailure("pipeline build failed: " + e);
                 return false;
             }
         }
@@ -265,6 +287,7 @@ namespace Thetis
         /// stretches stale content instead, mesh starts fresh).</summary>
         private static bool EnsureWaterfallRing(ID3D11Device device, int slot, int width, int rows)
         {
+            if (_wfMeshFailed) return false;
             ref WfRingState r = ref _wf[slot];
             if (r.RowsTex != null && r.Width == width && r.Rows == rows) return true;
 
@@ -332,7 +355,7 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU waterfall mesh: ring build failed (" + width + "x" + rows + ") - " + e.Message);
-                ReleaseWaterfallRing(ref r);
+                LatchWaterfallMeshFailure("ring build (" + width + "x" + rows + ") failed: " + e);
                 return false;
             }
         }
@@ -457,6 +480,8 @@ namespace Thetis
                     drew = true;
                 }
 
+                if (_wfMeshFailed) return false;
+
                 if (drew)
                 {
                     _device.ImmediateContext.Flush();
@@ -471,8 +496,7 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU waterfall mesh: render failed - falling back to D2D bitmap : " + e.Message);
-                ReleaseWaterfallMeshObjects();
-                ClearWaterfallPaneCaptures();
+                LatchWaterfallMeshFailure("render failed: " + e);
                 return false;
             }
         }
@@ -481,12 +505,14 @@ namespace Thetis
 
         private static bool RenderWaterfallPane(int slot)
         {
+            if (_wfMeshFailed) return false;
             WfPaneParams p = _wfPane[slot];
             ref WfRingState r = ref _wf[slot];
             if (r.RowsTex == null || r.RowsSRV == null || r.AnchorSRV == null || r.ValidRows == 0) return false;
             if (!BuildWaterfallPipeline(_device) || _wfCB == null)
             {
                 r.MeshOwnsPane = false;
+                LatchWaterfallMeshFailure("constant buffer _wfCB unavailable");
                 return false;
             }
             if (!EnsureMeshRTV(_device)) return false;

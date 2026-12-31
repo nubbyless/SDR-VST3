@@ -47,6 +47,8 @@ namespace Thetis
 
         private static bool _meshShadersBuilt;
         private static bool _meshFailedLogged;
+        private static bool _mesh3DFailed;
+        private static bool _meshBackdropPrepFailLogged;
         private static ID3D11RenderTargetView _meshRTV;
         private static ID3D11VertexShader _meshVS;
         private static ID3D11PixelShader _meshPS;
@@ -280,6 +282,29 @@ namespace Thetis
             _meshShadersBuilt = false;
         }
 
+        private static void ReleaseGpuMeshObjects()
+        {
+            ReleaseGpuMeshDeviceObjects();
+            _mesh3DFailed = false;
+            _meshBackdropPrepFailLogged = false;
+        }
+
+        internal static void ResetMesh3DFailureLatch()
+        {
+            _mesh3DFailed = false;
+            _meshBackdropPrepFailLogged = false;
+        }
+
+        private static void LatchMesh3DFailure(string detail)
+        {
+            if (_mesh3DFailed) return;
+            ReleaseGpuMeshDeviceObjects();
+            ReleaseGpuMeshFrameState();
+            GpuMesh3DOwnerRX = 0;
+            _mesh3DFailed = true;
+            Common.LogString("GPU 3D mesh: " + detail + " - latching off until GPU mesh toggle or DX re-init, using D2D 3D fallback");
+        }
+
         /// <summary>Called from resize/shutdown paths alongside releaseGlowLayer().</summary>
         private static void ReleaseGpuMeshFrameState()
         {
@@ -314,6 +339,7 @@ namespace Thetis
 
         private static bool BuildMeshPipeline(ID3D11Device device)
         {
+            if (_mesh3DFailed) return false;
             try
             {
                 byte[] vsBytes = Vortice.D3DCompiler.Compiler.Compile(MESH_HLSL, "vs_main", "pan3dmesh.hlsl", "vs_5_0",
@@ -362,13 +388,14 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU mesh: shader build failed - " + e.Message);
-                ReleaseGpuMeshDeviceObjects();
+                LatchMesh3DFailure("shader build failed: " + e);
                 return false;
             }
         }
 
         private static bool EnsureMeshGrid(ID3D11Device device, int rows, int cols)
         {
+            if (_mesh3DFailed) return false;
             if (_meshRows == rows && _meshCols == cols && _meshVB != null && _meshIB != null && _meshHeightTex != null)
                 return true;
 
@@ -476,7 +503,7 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU mesh: grid build failed (" + rows + "x" + cols + ") - " + e.Message);
-                ReleaseGpuMeshDeviceObjects();
+                LatchMesh3DFailure("grid build failed (" + rows + "x" + cols + "): " + e);
                 return false;
             }
         }
@@ -514,6 +541,7 @@ namespace Thetis
         /// </summary>
         private static bool RenderGpuMesh3D()
         {
+            if (_mesh3DFailed) return false;
             if (!GpuMeshEnabled || m_eRenderPath != DXRenderPath.Hardware || _device == null || !_bDX2Setup)
                 return false;
             if (!_pan3DEnabled || !_meshParams.Valid)
@@ -727,8 +755,7 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU mesh render failed - falling back to D2D lines : " + e.Message);
-                ReleaseGpuMeshDeviceObjects();
-                ReleaseGpuMeshFrameState();
+                LatchMesh3DFailure("render failed: " + e);
                 return false;
             }
         }
@@ -784,6 +811,11 @@ namespace Thetis
             catch (Exception e)
             {
                 Common.MeshDiagLog("GPU mesh: background prepass failed - " + e.Message);
+                if (!_meshBackdropPrepFailLogged)
+                {
+                    _meshBackdropPrepFailLogged = true;
+                    Common.LogString("GPU 3D mesh: skin background prepass failed (non-fatal, mesh continues): " + e);
+                }
             }
         }
 
