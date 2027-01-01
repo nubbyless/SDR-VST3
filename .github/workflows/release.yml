@@ -134,6 +134,8 @@ jobs:
           body: |
             ## Installer
 
+            Sometimes Microsoft Defender may trigger a trojan false positive due to not being a signed product.
+
             - **`.msi`** — the SDR-VST3 product. It requires the **.NET 10 Desktop
               Runtime** (x64) to be installed on the machine. The installer checks
               for it and tells you where to get it if it is missing:
