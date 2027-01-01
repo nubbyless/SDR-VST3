@@ -2817,6 +2817,8 @@
             this.chkRADAEReporting = new System.Windows.Forms.CheckBoxTS();
             this.chkRADAEIgnoreQsy = new System.Windows.Forms.CheckBoxTS();
             this.chkRADAEReporterUTC = new System.Windows.Forms.CheckBoxTS();
+            this.chkRadaeReporterTls = new System.Windows.Forms.CheckBoxTS();
+            this.chkRadaeSaveFeatures = new System.Windows.Forms.CheckBox();
             // Dual-RX RADE additions -- RX2 column mirrors of the RX1 controls.
             this.chkRX1RadeControl = new System.Windows.Forms.CheckBoxTS();
             this.chkRX2RadeControl = new System.Windows.Forms.CheckBoxTS();
@@ -46128,7 +46130,7 @@
             this.chkRADAE.Size = new System.Drawing.Size(92, 17);
             this.chkRADAE.TabIndex = 0;
             this.chkRADAE.Text = "RX1RADE enable";
-            this.toolTip1.SetToolTip(this.chkRADAE, "Enable built-in FreeDV RADEV1 digital voice. RX audio is fed to the RADE decoder before reaching the speakers; mic audio is fed to the RADE encoder.");
+            this.toolTip1.SetToolTip(this.chkRADAE, "Enable built-in FreeDV RADE digital voice (V1 or V2). RX audio is fed to the RADE decoder before reaching the speakers; mic audio is fed to the RADE encoder before the WDSP TX chain, so TXEQ / Compander / CFC / Phase / Leveler would act on the modem signal: leave them off (Thetis turns them off in DIGU/DIGL). The mode is set for the version: V2 is DIGU on all bands, V1 is DIGL below 10 MHz except 60 m.");
             this.chkRADAE.UseVisualStyleBackColor = true;
             this.chkRADAE.CheckedChanged += new System.EventHandler(this.chkRADAE_CheckedChanged);
             // 
@@ -46141,7 +46143,7 @@
             this.chkRADAERX2.Size = new System.Drawing.Size(92, 17);
             this.chkRADAERX2.TabIndex = 60;
             this.chkRADAERX2.Text = "RX2RADE enable";
-            this.toolTip1.SetToolTip(this.chkRADAERX2, "Enable built-in FreeDV RADEV1 digital voice on RX2. Concurrent with RX1 RADE.");
+            this.toolTip1.SetToolTip(this.chkRADAERX2, "Enable built-in FreeDV RADE digital voice (V1 or V2) on RX2.  Concurrent with RX1 RADE.");
             this.chkRADAERX2.UseVisualStyleBackColor = true;
             this.chkRADAERX2.CheckedChanged += new System.EventHandler(this.chkRADAERX2_CheckedChanged);
             // 
@@ -46166,8 +46168,8 @@
             this.cmbRX1RADEVersion.Name = "cmbRX1RADEVersion";
             this.cmbRX1RADEVersion.Size = new System.Drawing.Size(55, 21);
             this.cmbRX1RADEVersion.TabIndex = 61;
-            this.cmbRX1RADEVersion.Text = "V1";
-            this.toolTip1.SetToolTip(this.cmbRX1RADEVersion, "Select the RADE version");
+            this.cmbRX1RADEVersion.Text = "V2";
+            this.toolTip1.SetToolTip(this.cmbRX1RADEVersion, "Select the RADE version.  V2 (FreeDV 3.0) uses DIGU on all bands; V1 (FreeDV 2.x) uses DIGL below 10 MHz except 60 m.");
             this.cmbRX1RADEVersion.SelectedIndexChanged += new System.EventHandler(this.cmbRX1RADEVersion_SelectedIndexChanged);
             // 
             // cmbRX2RADEVersion
@@ -46178,7 +46180,7 @@
             this.cmbRX2RADEVersion.Name = "cmbRX2RADEVersion";
             this.cmbRX2RADEVersion.Size = new System.Drawing.Size(55, 21);
             this.cmbRX2RADEVersion.TabIndex = 62;
-            this.cmbRX2RADEVersion.Text = "V1";
+            this.cmbRX2RADEVersion.Text = "V2";
             this.toolTip1.SetToolTip(this.cmbRX2RADEVersion, "Select the RADE version");
             this.cmbRX2RADEVersion.SelectedIndexChanged += new System.EventHandler(this.cmbRX2RADEVersion_SelectedIndexChanged);
             // 
@@ -46210,11 +46212,11 @@
             // txtRadaeReporterCallsign
             // 
             this.txtRadaeReporterCallsign.Location = new System.Drawing.Point(40, 60);
-            this.txtRadaeReporterCallsign.MaxLength = 16;
+            this.txtRadaeReporterCallsign.MaxLength = 32;
             this.txtRadaeReporterCallsign.Name = "txtRadaeReporterCallsign";
             this.txtRadaeReporterCallsign.Size = new System.Drawing.Size(100, 20);
             this.txtRadaeReporterCallsign.TabIndex = 25;
-            this.toolTip1.SetToolTip(this.txtRadaeReporterCallsign, "Your station callsign carried in the EOO frame. Only alphanumeric characters and '/'.");
+            this.toolTip1.SetToolTip(this.txtRadaeReporterCallsign, "Your station callsign as it will appear on qso.freedv.org, with prefix and suffix if you use them.  Shown in red while it is not a valid callsign.  RADE V2 sends all of it during the over; RADE V1 sends the first 8 characters at the end of the over.");
             this.txtRadaeReporterCallsign.TextChanged += new System.EventHandler(this.txtRadaeReporterCallsign_TextChanged);
             this.txtRadaeReporterCallsign.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtRadaeReporterCallsign_KeyPress);
             // 
@@ -46501,6 +46503,37 @@
             this.toolTip1.SetToolTip(this.chkRADAEReporterUTC, "Select UTC or local time for Reporter times");
             this.chkRADAEReporterUTC.UseVisualStyleBackColor = true;
             this.chkRADAEReporterUTC.CheckedChanged += new System.EventHandler(this.chkRADAEReporterUTC_CheckedChanged);
+            //
+            // chkRadaeReporterTls  secure (wss) or plain connection to the reporter.
+            //
+            this.chkRadaeReporterTls.AutoSize = true;
+            this.chkRadaeReporterTls.Checked = true;
+            this.chkRadaeReporterTls.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkRadaeReporterTls.Image = null;
+            this.chkRadaeReporterTls.Location = new System.Drawing.Point(277, 169);
+            this.chkRadaeReporterTls.Name = "chkRadaeReporterTls";
+            this.chkRadaeReporterTls.Size = new System.Drawing.Size(46, 17);
+            this.chkRadaeReporterTls.TabIndex = 68;
+            this.chkRadaeReporterTls.Text = "TLS";
+            this.toolTip1.SetToolTip(this.chkRadaeReporterTls, "Use a secure connection (TLS, port 443) to the FreeDV Reporter.  Untick only if a firewall or proxy blocks it.");
+            this.chkRadaeReporterTls.UseVisualStyleBackColor = true;
+            this.chkRadaeReporterTls.CheckedChanged += new System.EventHandler(this.chkRadaeReporterTls_CheckedChanged);
+            //
+            // chkRadaeSaveFeatures  -- developer test aid, hidden and off in
+            // production.  Plain CheckBox, so its state is never saved or restored.
+            //
+            this.chkRadaeSaveFeatures.Checked = false;
+            this.chkRadaeSaveFeatures.Visible = false;
+            this.chkRadaeSaveFeatures.Enabled = false;
+            this.chkRadaeSaveFeatures.AutoSize = true;
+            this.chkRadaeSaveFeatures.Location = new System.Drawing.Point(250, 56);
+            this.chkRadaeSaveFeatures.Name = "chkRadaeSaveFeatures";
+            this.chkRadaeSaveFeatures.Size = new System.Drawing.Size(95, 17);
+            this.chkRadaeSaveFeatures.TabIndex = 69;
+            this.chkRadaeSaveFeatures.Text = "Save features";
+            this.toolTip1.SetToolTip(this.chkRadaeSaveFeatures, "Test aid.  While ticked, the encoder input and RX1 decoder output features are written to rade_features_tx.f32 and rade_features_rx.f32 in the Thetis data folder, for the reference loss test.  Off at every start.");
+            this.chkRadaeSaveFeatures.UseVisualStyleBackColor = true;
+            this.chkRadaeSaveFeatures.CheckedChanged += new System.EventHandler(this.chkRadaeSaveFeatures_CheckedChanged);
             // 
             // lblRadaeReporterGrid
             // 
@@ -46613,6 +46646,8 @@
             this.grpRadeReporting.Controls.Add(this.chkRADAEReporter);
             this.grpRadeReporting.Controls.Add(this.chkRADAEIgnoreQsy);
             this.grpRadeReporting.Controls.Add(this.chkRADAEReporterUTC);
+            this.grpRadeReporting.Controls.Add(this.chkRadaeReporterTls);
+            this.grpRadeReporting.Controls.Add(this.chkRadaeSaveFeatures);
             this.grpRadeReporting.Controls.Add(this.lblRadaeReporterGrid);
             this.grpRadeReporting.Controls.Add(this.txtRadaeReporterGrid);
             this.grpRadeReporting.Controls.Add(this.lblRadaeReporterCallsign);
@@ -76316,6 +76351,8 @@
         private TabPage tpDSPRADE;
         private CheckBoxTS chkRADAE;
         private CheckBoxTS chkRADAELoopback;
+        private CheckBoxTS chkRadaeReporterTls;
+        private System.Windows.Forms.CheckBox chkRadaeSaveFeatures;
         private CheckBoxTS chkRADAEReporter;
         private CheckBoxTS chkRADAEReporting;
         private CheckBoxTS chkRADAEIgnoreQsy;

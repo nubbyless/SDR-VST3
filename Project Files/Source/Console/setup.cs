@@ -2569,6 +2569,7 @@ namespace Thetis
             udRadaeMicEQMid_ValueChanged(this, e);
             udRadaeMicEQTreble_ValueChanged(this, e);
             udRadaeMicEQVol_ValueChanged(this, e);
+            chkRadaeReporterTls_CheckedChanged(this, e);   // before the reporter connects
             chkRADAEReporter_CheckedChanged(this, e);
             chkRADAEReporting_CheckedChanged(this, e);
             chkRX2RadeControl_CheckedChanged(this, e);
@@ -34544,6 +34545,8 @@ namespace Thetis
             cmaster.SetRadaeTxEnabled(txActive);
             // Reset the RX1 decoder input scale to unity on each enable edge.
             try { cmaster.SetRadaeRxScale(0, 1.0); } catch { }
+            // Set DIGU/DIGL for the selected RADE version and band.
+            if (chkRADAE.Checked) ApplyRadeDspMode(0);
             // Mirror to the console-side chkRADE so both controls stay in
             // lockstep.  Setting Checked to the same value is a WinForms
             // no-op (CheckedChanged only fires on real state change).
@@ -34575,6 +34578,7 @@ namespace Thetis
             int txActive = (chkRADAE.Checked || chkRADAERX2.Checked) ? 1 : 0;
             cmaster.SetRadaeTxEnabled(txActive);
             try { cmaster.SetRadaeRxScale(1, 1.0); } catch { }
+            if (chkRADAERX2.Checked) ApplyRadeDspMode(1);
             try { if (console != null) console.NotifyRadaeEnabledChanged(2, chkRADAERX2.Checked); } catch { }
         }
 
@@ -34606,11 +34610,41 @@ namespace Thetis
                 chkRADAEReporting.Checked = false;
         }
 
+        // DIGU / DIGL for the selected RADE version on the current frequency.
+        // Applied when RADE is enabled and when the version changes; the dial is
+        // not moved, and the operator can still choose the other sideband later.
+        private void ApplyRadeDspMode(int rx)
+        {
+            try
+            {
+                if (console == null) return;
+                if (rx == 0)
+                {
+                    DSPMode want = FreeDVReporter.RadeConventions.ModeFor(console.VFOAFreq, RADAEVersionRX1 == 1);
+                    if (console.RX1DSPMode != want) console.RX1DSPMode = want;
+                }
+                else if (console.RX2Enabled)
+                {
+                    DSPMode want = FreeDVReporter.RadeConventions.ModeFor(console.VFOBFreq, RADAEVersionRX2 == 1);
+                    if (console.RX2DSPMode != want) console.RX2DSPMode = want;
+                }
+            }
+            catch { }
+        }
+
         private void cmbRX1RADEVersion_SelectedIndexChanged(object sender, EventArgs e)
         {
             int v2 = (cmbRX1RADEVersion != null && cmbRX1RADEVersion.SelectedIndex == 1) ? 1 : 0;
             if (initializing) return;
-            try { cmaster.SetRadaeProtocolV2(0, v2); } catch { }
+            bool changed = false;
+            try
+            {
+                changed = cmaster.GetRadaeProtocolV2(0) != v2;
+                cmaster.SetRadaeProtocolV2(0, v2);
+            }
+            catch { }
+            // At startup the mode was already set by chkRADAE_CheckedChanged.
+            if (changed && chkRADAE.Checked) ApplyRadeDspMode(0);
             try
             {
                 if (console != null && console.cmbRadeVersionRX1Mirror != null &&
@@ -34627,8 +34661,25 @@ namespace Thetis
         {
             int v2 = (cmbRX2RADEVersion != null && cmbRX2RADEVersion.SelectedIndex == 1) ? 1 : 0;
             if (initializing) return;
-            try { cmaster.SetRadaeProtocolV2(1, v2); } catch { }
+            bool changed = false;
+            try
+            {
+                changed = cmaster.GetRadaeProtocolV2(1) != v2;
+                cmaster.SetRadaeProtocolV2(1, v2);
+            }
+            catch { }
+            if (changed && chkRADAERX2.Checked) ApplyRadeDspMode(1);
             try { Thetis.FreeDVReporter.FreeDVReporterManager.NotifyProtocolChanged(1); } catch { }
+        }
+
+        // "Save features" -- writes the features entering the encoder and leaving
+        // the RX1 decoder to the application data folder, for comparison with the
+        // reference loss.py.  Developer test aid: the checkbox is hidden and off.
+        private void chkRadaeSaveFeatures_CheckedChanged(object sender, EventArgs e)
+        {
+            if (initializing) return;
+            try { cmaster.SetRadaeFeatureLog(chkRadaeSaveFeatures.Checked ? console.AppDataPath.TrimEnd('\\') : null); }
+            catch { }
         }
 
         private void txtRadaeReporterCallsign_KeyPress(object sender, KeyPressEventArgs e)
@@ -34663,6 +34714,13 @@ namespace Thetis
             // Cache the (sanitised) callsign on the console for the RADE EOO
             // frame.  The C-side push happens at begin-over (audio.cs MOX 0->1).
             if (console != null) console.RadaeEooCallsign = txtRadaeReporterCallsign.Text;
+
+            // Red while the text is not a callsign the reporter accepts; until it
+            // is one, the reporter only views.
+            txtRadaeReporterCallsign.ForeColor =
+                txtRadaeReporterCallsign.TextLength == 0 ||
+                FreeDVReporter.RadeConventions.IsCallsign(txtRadaeReporterCallsign.Text)
+                    ? System.Drawing.SystemColors.WindowText : System.Drawing.Color.Red;
 
             if (initializing) return;
             Thetis.FreeDVReporter.FreeDVReporterManager.ApplyIdentity(
@@ -34811,12 +34869,8 @@ namespace Thetis
 
         private static bool IsValidRadaeCallsign(string s)
         {
-            // Non-empty + at least one alphanumeric char.  We don't try to
-            // enforce a strict callsign pattern; that's the user's call.
-            if (string.IsNullOrEmpty(s)) return false;
-            for (int i = 0; i < s.Length; i++)
-                if (char.IsLetterOrDigit(s[i])) return true;
-            return false;
+            // The format the reporter server accepts; anything else is refused there.
+            return FreeDVReporter.RadeConventions.IsCallsign(s);
         }
 
         private static bool IsValidRadaeGrid(string s)
@@ -35052,6 +35106,13 @@ namespace Thetis
             if (console != null) console.RadeReporterTimesUtc = chkRADAEReporterUTC.Checked;
         }
 
+        // "TLS" -- secure connection to the reporter server (default on).
+        private void chkRadaeReporterTls_CheckedChanged(object sender, EventArgs e)
+        {
+            if (initializing) return;
+            Thetis.FreeDVReporter.FreeDVReporterManager.SetUseTls(chkRadaeReporterTls.Checked);
+        }
+
         // RADE Reporter (qso.freedv.org).  Connects to the FreeDV Reporter
         // Socket.IO service, sends station identity + freq/TX/RX/SNR updates,
         // and shows the live station list in a separate dialog.  The
@@ -35071,6 +35132,8 @@ namespace Thetis
             // "UTC" time selection only matters while the reporter is on.
             if (chkRADAEReporterUTC != null)
                 chkRADAEReporterUTC.Enabled = chkRADAEReporter.Checked;
+            if (chkRadaeReporterTls != null)
+                chkRadaeReporterTls.Enabled = chkRADAEReporter.Checked;
 
             // Single RX1 reporter drives the console RX1 REPR mirror and the
             // VIS enabled state (RX2 VIS gates on RX1's reporter too).
@@ -35126,7 +35189,7 @@ namespace Thetis
                 {
                     string msg = "RADE reporting requires both a callsign and a "
                                + "valid Maidenhead locator before it can be enabled.\n\n"
-                               + (callOk ? "" : "  - Callsign is empty.\n")
+                               + (callOk ? "" : "  - Callsign is empty or not a valid callsign.\n")
                                + (gridOk ? "" : "  - Grid must be 6 characters in the form "
                                               + "AAnnaa  (two upper-case letters, two digits, "
                                               + "two lower-case letters).\n")
@@ -35252,6 +35315,11 @@ namespace Thetis
                 /* Same visibility/enable rules as "Ignore QSY request". */
                 chkRADAEReporterUTC.Visible = on;
                 chkRADAEReporterUTC.Enabled = on && chkRADAEReporter != null && chkRADAEReporter.Checked;
+            }
+            if (chkRadaeReporterTls != null)
+            {
+                chkRadaeReporterTls.Visible = on;
+                chkRadaeReporterTls.Enabled = on && chkRADAEReporter != null && chkRADAEReporter.Checked;
             }
             if (chkRADAEReporting != null)    { chkRADAEReporting.Visible    = on; chkRADAEReporting.Enabled    = on; }
             if (lblRadaeReporterCallsign != null) lblRadaeReporterCallsign.Visible = on;

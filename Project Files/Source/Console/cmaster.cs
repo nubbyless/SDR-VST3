@@ -172,7 +172,7 @@ namespace Thetis
         public static extern void SendpVstDestroyTxChain(VstLifecycleCallback del);
         // end vst
 
-        // radae FreeDV RADEV1 digital voice integration -- dual-RX:
+        // radae FreeDV RADE V1/V2 digital voice integration -- dual-RX:
         // RX-side getters/setters take an `int rx` argument (0 = RX1,
         // 1 = RX2).  TX-side and global PORTs are parameterless.
         [DllImport("ChannelMaster.dll", EntryPoint = "SetRadaeRxEnabled", CallingConvention = CallingConvention.Cdecl)]
@@ -248,6 +248,25 @@ namespace Thetis
 
         [DllImport("ChannelMaster.dll", EntryPoint = "SetRadaeEooCallsign", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
         public static extern void SetRadaeEooCallsign([MarshalAs(UnmanagedType.LPStr)] string callsign);
+
+        // V2 auxiliary BPSK data-symbol channel (raw primitives; the V2 callsign
+        // codec drives the TX side automatically when an EOO callsign is set).
+        [DllImport("ChannelMaster.dll", EntryPoint = "SetRadaeTxDataSymbol", CallingConvention = CallingConvention.Cdecl)]
+        public static extern void SetRadaeTxDataSymbol(float symbol);
+        [DllImport("ChannelMaster.dll", EntryPoint = "GetRadaeRxDataSymbol", CallingConvention = CallingConvention.Cdecl)]
+        public static extern float GetRadaeRxDataSymbol(int rx);
+
+        // V2 tuning indicator: +1 signal too high in audio frequency, -1 too low, 0 none.
+        [DllImport("ChannelMaster.dll", EntryPoint = "GetRadaeMistune", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int GetRadaeMistune(int rx);
+
+        // Feature log for the loss test; null or "" stops it.
+        [DllImport("ChannelMaster.dll", EntryPoint = "SetRadaeFeatureLog", CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+        public static extern void SetRadaeFeatureLog([MarshalAs(UnmanagedType.LPWStr)] string folder);
+
+        // Longest callsign the V2 text channel carries, plus the terminating NUL:
+        // the buffer size for GetRadaeRemoteCallsign.
+        public const int RADAE_CALLSIGN_BUFFER = 33;
 
         [DllImport("ChannelMaster.dll", EntryPoint = "SetRadaeMicScale", CallingConvention = CallingConvention.Cdecl)]
         public static extern void SetRadaeMicScale(double scale);

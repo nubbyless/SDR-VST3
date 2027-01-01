@@ -288,8 +288,8 @@ namespace Thetis
                 var radeSchema = new Dictionary<string, Tuple<Type, object>> {
                     { "RADE_Enabled",          Tuple.Create(typeof(bool), (object)false) },
                     { "RADE_EnabledRX2",       Tuple.Create(typeof(bool), (object)false) },
-                    { "RADE_VersionRX1",       Tuple.Create(typeof(int),  (object)0) },
-                    { "RADE_VersionRX2",       Tuple.Create(typeof(int),  (object)0) },
+                    { "RADE_VersionRX1",       Tuple.Create(typeof(int),  (object)1) },
+                    { "RADE_VersionRX2",       Tuple.Create(typeof(int),  (object)1) },
                     { "RADE_MicLevel",         Tuple.Create(typeof(decimal), (object)0.0m) },
                     { "RADE_RxLevel",          Tuple.Create(typeof(decimal), (object)0.0m) },
                     { "RADE_RxLevelRX2",       Tuple.Create(typeof(decimal), (object)0.0m) },
@@ -4976,8 +4976,8 @@ namespace Thetis
             // RADE DSP defaults
             dr["RADE_Enabled"] = false;
             dr["RADE_EnabledRX2"] = false;
-            dr["RADE_VersionRX1"] = 0;
-            dr["RADE_VersionRX2"] = 0;
+            dr["RADE_VersionRX1"] = 1;
+            dr["RADE_VersionRX2"] = 1;
             dr["RADE_MicLevel"] = 0.0m;
             dr["RADE_RxLevel"] = 0.0m;
             dr["RADE_RxLevelRX2"] = 0.0m;

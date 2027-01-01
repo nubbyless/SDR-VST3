@@ -200,6 +200,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="FreeDVReporter\FreeDVReporterManager.cs" />
+    <Compile Include="FreeDVReporter\RadeConventions.cs" />
     <Compile Include="FreeDVReporter\Maidenhead.cs" />
     <Compile Include="FLDIGI\FldigiManager.cs" />
     <Compile Include="FLDIGI\FldigiAudioBridge.cs" />
