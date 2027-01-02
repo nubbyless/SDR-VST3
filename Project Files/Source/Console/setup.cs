@@ -2702,6 +2702,9 @@ namespace Thetis
             chkCourtesyToneOnStart_CheckedChanged(this, e);
             courtesyToneSyncFromControls();
 
+            chkShowUpdateNotification_CheckedChanged(this, e);
+            chkShowPluginUpdateNotification_CheckedChanged(this, e);
+
             chkPanadpatorGradient_CheckedChanged(this, e);
             chkPanadpatorGradient_tx_CheckedChanged(this, e);
             chkSpecWarningLEDRenderDelay_CheckedChanged(this, e);
@@ -20656,6 +20659,20 @@ namespace Thetis
             if (console.CourtesyToneEndVolumeDb != (double)nudCourtesyToneEndVolume.Value)
                 console.CourtesyToneEndVolumeDb = (double)nudCourtesyToneEndVolume.Value;
             enableCourtesyToneControls();
+        }
+        #endregion
+
+        #region UpdateNotifications
+        private void chkShowUpdateNotification_CheckedChanged(object sender, EventArgs e)
+        {
+            if (initializing) return;
+            if (console != null) console.ShowUpdateNotification = chkShowUpdateNotification.Checked;
+        }
+
+        private void chkShowPluginUpdateNotification_CheckedChanged(object sender, EventArgs e)
+        {
+            if (initializing) return;
+            if (console != null) console.ShowPluginUpdateNotification = chkShowPluginUpdateNotification.Checked;
         }
         #endregion
 

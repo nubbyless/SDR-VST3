@@ -28562,6 +28562,51 @@ namespace Thetis
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel_Update;
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel_AmssbUpdate;
 
+        private bool _show_update_notification = true;
+        public bool ShowUpdateNotification
+        {
+            get { return _show_update_notification; }
+            set
+            {
+                _show_update_notification = value;
+                if (toolStripStatusLabel_Update != null)
+                    toolStripStatusLabel_Update.Visible = value && !string.IsNullOrEmpty(toolStripStatusLabel_Update.Text);
+            }
+        }
+
+        private bool _show_plugin_update_notification = true;
+        public bool ShowPluginUpdateNotification
+        {
+            get { return _show_plugin_update_notification; }
+            set
+            {
+                _show_plugin_update_notification = value;
+                if (toolStripStatusLabel_AmssbUpdate != null)
+                    toolStripStatusLabel_AmssbUpdate.Visible = value && !string.IsNullOrEmpty(toolStripStatusLabel_AmssbUpdate.Text);
+            }
+        }
+
+        private void updateNotificationLabel_MouseUp(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Right)
+            {
+                SetupForm.ShowSetupTab(Setup.SetupTab.OPTIONS3_Tab);
+                return;
+            }
+            if (e.Button != MouseButtons.Left) return;
+
+            ToolStripStatusLabel label = sender as ToolStripStatusLabel;
+            if (label == null) return;
+
+            try
+            {
+                string url = label.Tag as string;
+                if (!string.IsNullOrEmpty(url))
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch { }
+        }
+
         private void initUpdateCheck()
         {
             toolStripStatusLabel_Update = new System.Windows.Forms.ToolStripStatusLabel();
@@ -28572,16 +28617,7 @@ namespace Thetis
             toolStripStatusLabel_Update.ForeColor = System.Drawing.Color.LimeGreen;
             toolStripStatusLabel_Update.Text = "";
             toolStripStatusLabel_Update.Visible = false;
-            toolStripStatusLabel_Update.Click += (s, e) =>
-            {
-                try
-                {
-                    string url = toolStripStatusLabel_Update.Tag as string;
-                    if (!string.IsNullOrEmpty(url))
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
-                }
-                catch { }
-            };
+            toolStripStatusLabel_Update.MouseUp += updateNotificationLabel_MouseUp;
             // seat it a few spaces right of the GPU meter
             int insertAt = statusStripMain.Items.IndexOf(toolStripStatusLabel_GPU);
             statusStripMain.Items.Insert(insertAt < 0 ? statusStripMain.Items.Count : insertAt + 1, toolStripStatusLabel_Update);
@@ -28594,16 +28630,7 @@ namespace Thetis
             toolStripStatusLabel_AmssbUpdate.ForeColor = System.Drawing.Color.LimeGreen;
             toolStripStatusLabel_AmssbUpdate.Text = "";
             toolStripStatusLabel_AmssbUpdate.Visible = false;
-            toolStripStatusLabel_AmssbUpdate.Click += (s, e) =>
-            {
-                try
-                {
-                    string url = toolStripStatusLabel_AmssbUpdate.Tag as string;
-                    if (!string.IsNullOrEmpty(url))
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
-                }
-                catch { }
-            };
+            toolStripStatusLabel_AmssbUpdate.MouseUp += updateNotificationLabel_MouseUp;
             int amssbInsertAt = statusStripMain.Items.IndexOf(toolStripStatusLabel_Update);
             statusStripMain.Items.Insert(amssbInsertAt < 0 ? statusStripMain.Items.Count : amssbInsertAt + 1, toolStripStatusLabel_AmssbUpdate);
 
@@ -28736,7 +28763,7 @@ namespace Thetis
             }
             toolStripStatusLabel_AmssbUpdate.ToolTipText = "Click to download " + downloadUrl;
             toolStripStatusLabel_AmssbUpdate.Tag = downloadUrl;
-            toolStripStatusLabel_AmssbUpdate.Visible = true;
+            toolStripStatusLabel_AmssbUpdate.Visible = ShowPluginUpdateNotification;
         }
 
         /// <summary>
@@ -28860,7 +28887,7 @@ namespace Thetis
             }
             toolStripStatusLabel_Update.ToolTipText = "Click to open " + c_UpdateCheckClickUrl;
             toolStripStatusLabel_Update.Tag = c_UpdateCheckClickUrl;
-            toolStripStatusLabel_Update.Visible = true;
+            toolStripStatusLabel_Update.Visible = ShowUpdateNotification;
         }
 
         /// <summary>Cached result of the last successful release check.</summary>

@@ -407,6 +407,9 @@
             this.groupBoxTS58 = new System.Windows.Forms.GroupBoxTS();
             this.groupBoxTS71 = new System.Windows.Forms.GroupBoxTS();
             this.groupBoxCourtesyTone = new System.Windows.Forms.GroupBoxTS();
+            this.groupBoxUpdateNotifications = new System.Windows.Forms.GroupBoxTS();
+            this.chkShowUpdateNotification = new System.Windows.Forms.CheckBoxTS();
+            this.chkShowPluginUpdateNotification = new System.Windows.Forms.CheckBoxTS();
             this.chkCourtesyToneOnRelease = new System.Windows.Forms.CheckBoxTS();
             this.chkCourtesyToneOnStart = new System.Windows.Forms.CheckBoxTS();
             this.lblCourtesyToneStartWav = new System.Windows.Forms.LabelTS();
@@ -4723,6 +4726,7 @@
             this.groupBoxTS57.SuspendLayout();
             this.groupBoxTS58.SuspendLayout();
             this.groupBoxCourtesyTone.SuspendLayout();
+            this.groupBoxUpdateNotifications.SuspendLayout();
             this.tpOptionsStartUp.SuspendLayout();
             this.groupBoxTS37.SuspendLayout();
             this.grpAutoLaunchFiles.SuspendLayout();
@@ -11065,6 +11069,7 @@
             this.tpOptions3.Controls.Add(this.groupBoxTS57);
             this.tpOptions3.Controls.Add(this.groupBoxTS71);
             this.tpOptions3.Controls.Add(this.groupBoxCourtesyTone);
+            this.tpOptions3.Controls.Add(this.groupBoxUpdateNotifications);
             this.tpOptions3.Location = new System.Drawing.Point(4, 22);
             this.tpOptions3.Name = "tpOptions3";
             this.tpOptions3.Size = new System.Drawing.Size(716, 384);
@@ -11291,6 +11296,47 @@
             this.nudCourtesyToneStartVolume.TabIndex = 13;
             this.nudCourtesyToneStartVolume.TinyStep = true;
             this.nudCourtesyToneStartVolume.ValueChanged += new System.EventHandler(this.nudCourtesyToneStartVolume_ValueChanged);
+            // 
+            // groupBoxUpdateNotifications
+            // 
+            this.groupBoxUpdateNotifications.Controls.Add(this.chkShowPluginUpdateNotification);
+            this.groupBoxUpdateNotifications.Controls.Add(this.chkShowUpdateNotification);
+            this.groupBoxUpdateNotifications.Location = new System.Drawing.Point(210, 268);
+            this.groupBoxUpdateNotifications.Name = "groupBoxUpdateNotifications";
+            this.groupBoxUpdateNotifications.Size = new System.Drawing.Size(480, 104);
+            this.groupBoxUpdateNotifications.TabIndex = 36;
+            this.groupBoxUpdateNotifications.TabStop = false;
+            this.groupBoxUpdateNotifications.Text = "update notifications";
+            // 
+            // chkShowUpdateNotification
+            // 
+            this.chkShowUpdateNotification.AutoSize = true;
+            this.chkShowUpdateNotification.Checked = true;
+            this.chkShowUpdateNotification.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkShowUpdateNotification.Image = null;
+            this.chkShowUpdateNotification.Location = new System.Drawing.Point(14, 23);
+            this.chkShowUpdateNotification.Name = "chkShowUpdateNotification";
+            this.chkShowUpdateNotification.Size = new System.Drawing.Size(220, 17);
+            this.chkShowUpdateNotification.TabIndex = 0;
+            this.chkShowUpdateNotification.Text = "Show SDR-VST3 update notification";
+            this.toolTip1.SetToolTip(this.chkShowUpdateNotification, "Show the SDR-VST3 version status/update notification in the bottom status bar.");
+            this.chkShowUpdateNotification.UseVisualStyleBackColor = true;
+            this.chkShowUpdateNotification.CheckedChanged += new System.EventHandler(this.chkShowUpdateNotification_CheckedChanged);
+            // 
+            // chkShowPluginUpdateNotification
+            // 
+            this.chkShowPluginUpdateNotification.AutoSize = true;
+            this.chkShowPluginUpdateNotification.Checked = true;
+            this.chkShowPluginUpdateNotification.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkShowPluginUpdateNotification.Image = null;
+            this.chkShowPluginUpdateNotification.Location = new System.Drawing.Point(14, 50);
+            this.chkShowPluginUpdateNotification.Name = "chkShowPluginUpdateNotification";
+            this.chkShowPluginUpdateNotification.Size = new System.Drawing.Size(220, 17);
+            this.chkShowPluginUpdateNotification.TabIndex = 1;
+            this.chkShowPluginUpdateNotification.Text = "Show plugin update notification";
+            this.toolTip1.SetToolTip(this.chkShowPluginUpdateNotification, "Show the AM-SSB Broadcast Processor plugin version status/update notification in the bottom status bar.");
+            this.chkShowPluginUpdateNotification.UseVisualStyleBackColor = true;
+            this.chkShowPluginUpdateNotification.CheckedChanged += new System.EventHandler(this.chkShowPluginUpdateNotification_CheckedChanged);
             // 
             // groupBoxTS57
             // 
@@ -72972,6 +73018,8 @@
             this.groupBoxTS58.PerformLayout();
             this.groupBoxCourtesyTone.ResumeLayout(false);
             this.groupBoxCourtesyTone.PerformLayout();
+            this.groupBoxUpdateNotifications.ResumeLayout(false);
+            this.groupBoxUpdateNotifications.PerformLayout();
             this.tpOptionsStartUp.ResumeLayout(false);
             this.groupBoxTS37.ResumeLayout(false);
             this.groupBoxTS37.PerformLayout();
@@ -78610,6 +78658,9 @@
         private GroupBoxTS groupBoxTS57;
         private GroupBoxTS groupBoxTS71;
         private GroupBoxTS groupBoxCourtesyTone;
+        private GroupBoxTS groupBoxUpdateNotifications;
+        private CheckBoxTS chkShowUpdateNotification;
+        private CheckBoxTS chkShowPluginUpdateNotification;
         private CheckBoxTS chkCourtesyToneOnRelease;
         private CheckBoxTS chkCourtesyToneOnStart;
         private LabelTS lblCourtesyToneStartWav;
